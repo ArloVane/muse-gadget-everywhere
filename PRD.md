@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Disetujui operator (Asta) — siap masuk fase OpenSpec |
-| **Tanggal** | 3 Desember 2026 (diperbarui 4 Desember 2026: keputusan terkunci K6–K10, lihat §4) |
+| **Tanggal** | 3 Desember 2026 (diperbarui 4 Desember 2026: keputusan terkunci K6–K11, lihat §4) |
 | **Pemilik produk** | Atha (pemilik akun & project); keputusan sesi diambil oleh Asta |
 | **Dokumen ini** | Satu-satunya dokumen "apa & kenapa". Spec teknis hanya di `openspec/`. |
 
@@ -58,7 +58,7 @@ Gadget Muse **personal** bernama **Asta**, dibangun bertahap, yang:
 | K5 | Risiko `SpeechRecognizer` di LineageOS **sudah termitigasi** (lihat §9) |
 
 ### Keputusan terkunci — 4 Desember 2026
-Dasar: `docs/FEATURE-PROPOSAL.md` §7 (lima keputusan gerbang), disetujui operator (Asta).
+Dasar: `docs/FEATURE-PROPOSAL.md` §7 (lima keputusan gerbang, K6–K10) dan satu keputusan pemilik tambahan (K11), disetujui operator (Asta).
 
 | # | Keputusan (terkunci 4 Des 2026) |
 |---|---|
@@ -67,6 +67,7 @@ Dasar: `docs/FEATURE-PROPOSAL.md` §7 (lima keputusan gerbang), disetujui operat
 | K8 | **Landscape orientasi utama; portrait didukung penuh sebagai varian rancangan** (diperbarui 4 Des 2026). Landscape tetap acuan desain; portrait dirancang tersendiri per layar, bukan layout landscape yang diregangkan (rincian: `docs/DESIGN-BRIEF.md` §6) |
 | K9 | **Prinsip privasi** (FEATURE-PROPOSAL §6) disetujui: mic/kamera hanya aktif saat dipanggil dengan indikator jelas; jembatan notifikasi memakai allowlist per aplikasi; **mode tamu wajib ada** sebelum konten keuangan/pesan tampil di layar |
 | K10 | **F-3 Tangan Muse** (kontrol aplikasi lain via root) **dipertahankan** sebagai bonus jangka panjang dengan pagar: hanya bonus (menyembunyi saat root tidak ada), wajib layar konfirmasi di device + log untuk setiap aksi |
+| K11 | **Pengaturan "Orientasi" WAJIB ada di Pengaturan dasar v1** (keputusan pemilik, 4 Des 2026), dengan tiga pilihan: **Otomatis** / **Kunci landscape** / **Kunci portrait**. Melengkapi K8 (dual orientasi); usulan di `docs/DESIGN-BRIEF.md` §6.4 kini menjadi keputusan terkunci |
 
 ## 5. Tahapan & kriteria sukses
 
@@ -95,6 +96,7 @@ Kriteria sukses:
 - [ ] **Jam Tenang** (V1-8) berfungsi: pada rentang yang ditetapkan, tidak ada event proaktif/suara dan layar meredup (uji manual di device).
 - [ ] **Jam + glance line** (V1-3) tampil di layar idle dan baris glance dapat diubah.
 - [ ] **Pengaturan dasar** (V1-7) tersedia untuk mengatur nama dan tema custom.
+- [ ] **Pengaturan Orientasi** (K11) tersedia dengan tiga pilihan (Otomatis / Kunci landscape / Kunci portrait), berlaku seketika dan tetap tersimpan setelah app dimulai ulang.
 
 ### v2 Power — perintah custom, event proaktif, loop suara
 Cakupan: perintah custom lewat overlay Python, event proaktif (Asta berinisiatif bicara/bereaksi), loop suara (dengar → pahami → jawab dengan TTS).
@@ -166,7 +168,7 @@ Catatan: mitigasi ini bergantung pada kedua app tetap terpasang dan terpilih seb
 
 1. Apakah SDK/cloud menerima `applicationId` selain yang resmi untuk pairing? (diuji di Fondasi)
 2. ~~Daftar 5 perintah custom dan 3 event proaktif pertama~~ — **terjawab 4 Des 2026 (K7).**
-3. Jam tenang (tanpa event proaktif/suara): fitur sudah masuk v1 (K6); **rentang waktunya** menurut pemilik masih terbuka.
+3. Jam tenang (tanpa event proaktif/suara): fitur sudah masuk v1 (K6). **Rentang waktunya tidak lagi satu angka tetap:** jendela dinamis dikirim lewat berkas kontrak `workspace/asta/quiet-hours.json` (kedaluwarsa 7 hari, lalu jatuh ke rentang manual di Pengaturan); detail di `openspec/changes/v1-karakter/specs/quiet-hours/spec.md`. Yang masih terbuka hanya **nilai default rentang manual** (placeholder 23:00–07:00 menunggu keputusan pemilik).
 4. Target latensi loop suara yang dianggap nyaman, setelah pengukuran awal.
 5. Perlu varian tema (mis. siang/malam) atau satu tema saja untuk v1?
 6. Apakah versi `universal` dan `modern` dari matrix CI sama-sama dibutuhkan untuk Asta, atau cukup satu untuk device target?

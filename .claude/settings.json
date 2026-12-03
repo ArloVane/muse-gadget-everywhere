@@ -8,7 +8,11 @@
       "Read",
       "Bash(git status:*)",
       "Bash(git diff:*)",
-      "Bash(git log:*)"
+      "Bash(git log:*)",
+      "Edit(./openspec/**)",
+      "Bash(openspec:*)",
+      "Bash(npx -y @fission-ai/openspec@latest:*)",
+      "Bash(npm:*)"
     ]
   }
 }
