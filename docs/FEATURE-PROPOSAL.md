@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Usulan (draft) — belum keputusan. Masukan untuk PRD / OpenSpec, bukan spec. |
+| **Status** | Diterima 4 Des 2026 dengan keputusan §7 terkunci di PRD.md |
 | **Tanggal** | 4 Desember 2026 |
 | **Dasar** | `PRD.md` (Fondasi → v1 Karakter → v2 Power), riset benchmark Muse Charm (`research_notes/muse-charm-feature-benchmark-20261203-1539/`), kemampuan runtime yang sudah terverifikasi di Pocophone F1 |
 | **Catatan tata kelola** | Per CLAUDE.md, spec teknis hanya di `openspec/`. Bagian "Kelayakan" di bawah hanyalah penilaian *apakah mungkin* dan *pakai apa*, bukan desain. Fitur yang melampaui cakupan PRD ditandai ⚠️ dan butuh keputusan sebelum masuk OpenSpec. |
@@ -408,10 +408,12 @@ Nyaris masuk: Now Playing + Sudut K-pop (V2-10) dan Jam + glance line (V1-3) —
 
 ## 7. Keputusan yang dibutuhkan dari Asta
 
-1. Apakah item ⚠️ (V1-8 Jam Tenang, serta glance line V1-3 dan Pengaturan dasar V1-7) masuk cakupan v1, atau menunggu v2?
-2. Daftar 5 perintah custom pertama dan 3 event proaktif pertama (PRD §10) — dari tabel V2 di atas, usulan saya: perintah `glance.set`, `timer`, `note`, `quick_actions`, `mood`; event proaktif: briefing pagi adaptif, wind-down tidur, notifikasi penting dari jembatan notifikasi.
-3. Orientasi layar dock (portrait vs landscape) — diputuskan di design system.
-4. Persetujuan prinsip privasi di §6 (mic/kamera hanya saat dipanggil, allowlist notifikasi, mode tamu) sebelum V2-7.
-5. Apakah F-3 (Tangan Muse via root) tetap dipertahankan sebagai bonus jangka panjang, atau dicoret karena risikonya.
+Semua terjawab 4 Des 2026; terkunci di `PRD.md` §4 (K6–K10).
+
+1. **TERJAWAB** — Item ⚠️ (V1-8 Jam Tenang, glance line V1-3, Pengaturan dasar V1-7) **masuk cakupan v1** (PRD K6).
+2. **TERJAWAB** — Lima perintah custom pertama: `glance.set`, `timer`, `note`, `quick_actions`, `mood`. Tiga event proaktif pertama: briefing pagi adaptif, wind-down tidur, **pengingat tagihan & langganan** (menggantikan usulan "notifikasi penting dari jembatan notifikasi"). Event "notifikasi penting" menjadi event **keempat**, setelah V2-7 terbukti di device (PRD K7).
+3. **TERJAWAB** — Orientasi layar dock: **landscape** sebagai orientasi utama (PRD K8).
+4. **TERJAWAB** — Prinsip privasi §6 **disetujui**: mic/kamera hanya saat dipanggil dengan indikator jelas, allowlist notifikasi per aplikasi, mode tamu wajib sebelum konten keuangan/pesan tampil (PRD K9).
+5. **TERJAWAB** — F-3 **dipertahankan** sebagai bonus jangka panjang dengan pagar: hanya bonus (menyembunyi saat root tidak ada), wajib layar konfirmasi di device + log tiap aksi (PRD K10).
 
 > **Aturan yang saya sarankan untuk CLAUDE.md proyek:** *"Fitur yang butuh root hanya boleh jadi bonus yang menyembunyikan diri saat root tidak ada; fitur inti wajib jalan tanpa root."* (sudah tersirat di PRD §8, tapi layak dijadikan checklist saat menulis OpenSpec.)
