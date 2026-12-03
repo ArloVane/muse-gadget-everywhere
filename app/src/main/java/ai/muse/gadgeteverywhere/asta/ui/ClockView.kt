@@ -2,6 +2,7 @@ package ai.muse.gadgeteverywhere.asta.ui
 
 import ai.muse.gadgeteverywhere.asta.theme.AstaTheme
 import ai.muse.gadgeteverywhere.asta.theme.Fonts
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Paint
 import android.util.TypedValue
@@ -13,6 +14,7 @@ import android.widget.TextView
  * line break ("07\n45") for the stacked portrait night clock. When a maximum width is given, the
  * size shrinks to fit instead of clipping (large font scale, narrow screens).
  */
+@SuppressLint("AppCompatCustomView") // App intentionally has no AppCompat dependency; plain TextView is deliberate.
 class ClockView(context: Context) : TextView(context) {
     private var baseSizePx = 0f
     private var maxWidthPx = 0
