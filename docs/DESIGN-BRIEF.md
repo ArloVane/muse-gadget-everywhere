@@ -1,480 +1,588 @@
-# DESIGN-BRIEF — Asta Gadget (Fase 2: riset desain + design system)
+# DESIGN-BRIEF — Asta Gadget (landscape, dock 24/7)
 
 | | |
 |---|---|
-| **Status** | Draf untuk ditinjau operator (Asta) |
+| **Status** | Draf untuk ditinjau operator (Asta) — menggantikan seluruh versi lama |
 | **Tanggal** | 4 Desember 2026 |
-| **Dasar** | `PRD.md` (K1–K10, terutama K6 cakupan v1, K8 landscape, K9 privasi, K10 konfirmasi), `docs/FEATURE-PROPOSAL.md` §3 (peta layar) & §4.1 (fitur v1), laporan benchmark `research_notes/muse-charm-feature-benchmark-20261203-1539/report.md` |
-| **Posisi dalam urutan aset (PRD §7)** | Langkah 1 (riset) → **langkah 2–4 (dokumen ini)** → langkah 5: operator men-generate aset persis dari §3 |
-| **Bukan** | Spec teknis (itu milik `openspec/`). Angka-angka di sini adalah *token desain*; cara mengimplementasikannya diputuskan di OpenSpec. |
+| **Dasar** | Riset Mobbin (MCP, 4 Des 2026) · `PRD.md` K1–K10 · `docs/FEATURE-PROPOSAL.md` §3 (peta layar) & §4 (fitur) |
+| **Device** | Pocophone F1, LCD IPS 6,18" 2246×1080 px (~403 ppi), ada *notch* — saat landscape notch berada di salah satu sisi pendek |
+| **Konteks pandang** | Dilihat dari **1–2 meter**, kamar tidur, menyala 24/7, input utama suara, sentuh sesekali |
+| **Batas dokumen** | Dokumen ini = design system + daftar aset. Spec teknis (state machine, skema event, API) tetap di `openspec/`. Peta layar & daftar fitur **tidak** didesain ulang di sini — hanya diberi bentuk visual. |
 
 ---
 
-## 1. Riset pola
+## 0. Ringkasan satu halaman
 
-### 1.0 ⚠️ Mobbin TIDAK bisa diakses di sesi ini
-
-Riset Mobbin **dicoba** lewat tool MCP Mobbin (`search_screens` untuk standby/ambient clock, AI companion avatar home, voice assistant listening; `search_flows` untuk music now playing). **Semua panggilan ditolak** dengan pesan:
-
-> `Claude requested permissions to use mcp__claude_ai_Mobbin__search_screens, but you haven't granted it yet.`
-
-Sesi berjalan non-interaktif sehingga izin tidak bisa diminta. Akibatnya:
-
-- **Tidak ada satu pun pola di dokumen ini yang berasal dari Mobbin.** Tidak ada pola Mobbin yang dikarang.
-- Pola di §1.1–1.5 diambil dari **laporan benchmark** (sumber publik: liputan, dokumentasi resmi, repo GitHub) dan `FEATURE-PROPOSAL.md`. Nama produk asal tetap dicantumkan, tetapi itu adalah *produk yang diulas*, bukan *layar Mobbin yang dilihat*.
-- Pola di bawah bersifat **deskriptif dari teks**, bukan dari mengamati tangkapan layar. Ukuran/warna persis dari produk-produk itu tidak diketahui; angka di §2 adalah keputusan desain kita sendiri.
-- **Tindak lanjut yang disarankan:** beri izin tool Mobbin di sesi interaktif, lalu jalankan riset ulang untuk lima area yang sama dan tambahkan bagian "1.6 Validasi Mobbin". Design system di §2 boleh direvisi bila riset itu menemukan pola yang lebih baik; daftar aset (§3) hanya terdampak bila anatomi layar berubah.
-
-### 1.1 Standby / always-on / ambient clock
-
-| Pola | Produk asal (sumber benchmark) | Dampak untuk Asta |
-|---|---|---|
-| Tiga bagian yang di-swipe: **Widgets / Photos / Clock**; jam raksasa sebagai satu pilihan layar penuh | iOS StandBy | Jam punya layar sendiri di Mode Malam (A′); Frame (A″) terpisah dari Home |
-| **Smart Stack** yang berganti otomatis menurut konteks (kalender pagi, radar saat hujan salju) | iOS StandBy | Glance line dan "kartu terpenting sekarang" di Hari Ini (C) berganti menurut waktu/konteks |
-| Live Activities & notifikasi *muncul lalu hilang* | iOS StandBy | Overlay selalu menutup sendiri dan kembali ke A (FEATURE-PROPOSAL §3 baris O) |
-| **Satu baris di bawah jam** berisi acara berikutnya (`glance.set`) | Muse Echo (komunitas, Echo Show 5 + LineageOS) | Glance line V1-3 — satu baris, bukan blok info |
-| Modul dalam **zona tetap** (jam, kalender, cuaca, ticker) | MagicMirror² | Grid kolom tetap; posisi tiap informasi tidak berpindah-pindah |
-| Data padat di panel kecil **tidak terbaca** | Divoom Times Gate (keluhan pengguna) | Maksimal 3 level teks di layar ambient; satu *hero* per layar |
-| Idle = jam + cuaca + suhu ruang di atas wallpaper; **auto-kembali ke home** | HA HUB (Home Assistant komunitas) | Semua layar non-Home kembali ke A setelah diam (lihat §2.1) |
-
-### 1.2 AI companion / avatar-led home + state listening/thinking/speaking
-
-| Pola | Produk asal | Dampak untuk Asta |
-|---|---|---|
-| Layar **hampir seluruhnya untuk karakter**; idle: berkedip, bergeser penasaran, istirahat/tidur | Muse Charm | Avatar = elemen visual terbesar di A |
-| Kosakata state **boot, idle, listening, thinking, speaking, error, off** + progress ring, level meter, caption | Muse Gadget SDK (simulator ESP32/LVGL) | State minimum aset §3 mengikuti kosakata ini persis |
-| Reaksi fisik: **jungkir balik saat dibalik, kaget kecil saat dicolok** | Muse Charm | Aset reaksi wajib (§3.2 R-01…R-03) |
-| Listening = **gelombang mengikuti suara**; thinking; speaking; joy; **error = abu-abu, mata silang**; sleep; **lencana amplop** saat ada yang menunggu; long-press = menu | SPOT (klon Charm DIY) | Indikator level suara, badge Inbox, long-press avatar → Pengaturan |
-| **"Fast brain / slow brain"**: respons cepat dulu, hasil panjang menyusul dan diucapkan saat siap; mode Offline→Idle→Listening→Thinking→Reply | Kai (M5StickS3) | Thinking dibatasi waktu; bila lama, Asta "pamit mengerjakan" lalu hasil masuk Inbox |
-| **Warna cahaya = state AI** | Friend pendant | Warna aksen cincin/indikator dipetakan ke state (§2.2) |
-| Layar perekaman **kuning terang penuh** supaya orang sekitar tahu | Muse Charm (note-taker) | Indikator mic/kamera harus mencolok & konsisten (K9) |
-| Tileview: **Avatar ↔ Settings**; seret vertikal di avatar = volume | Muse Gadget SDK (ESP32 full UI) | Long-press avatar → F; gestur vertikal di avatar *tidak* dipakai (bentrok dengan swipe atas/bawah) |
-
-### 1.3 Smart home dashboard
-
-| Pola | Produk asal | Dampak untuk Asta |
-|---|---|---|
-| Home = **chip "yang perlu perhatian"** (pintu terbuka, kunci, bocor, asap, udara pengap) + **hero tile** | Home Assistant dashboard | Baris chip di atas layar D, bertingkat urgensi |
-| **Tile toggle tanpa latensi terasa**, UI native (bukan WebView) | HA HUB | Tile langsung berubah state (optimistis), konfirmasi menyusul |
-| Header ruangan bergambar yang mencerminkan state | Home Assistant (komunitas) | Ditunda (butuh aset per ruangan) — tidak masuk daftar v1 |
-| Widget kalender, daftar, kamera sekilas | Amazon Echo Show | Hari Ini (C) menampung agenda/to-do, bukan D |
-| **Iklan layar penuh** adalah keluhan #1 | Amazon Echo Show | Aturan desain: nol konten promosi, selamanya |
-
-### 1.4 Music now playing
-
-| Pola | Produk asal | Dampak untuk Asta |
-|---|---|---|
-| **Now Playing layar penuh** saat media diputar | iOS StandBy | Overlay Now Playing di D, muncul otomatis |
-| **Auto media pop-up** (cover + kontrol) saat player mulai, **kembali ke ambient** saat selesai | HA HUB | Overlay menutup sendiri saat media berhenti > 10 dtk |
-| Tombol Now Playing kadang hilang/salah state | iOS StandBy (keluhan) | Tombol play/pause selalu dari state player nyata, bukan cache |
-| Kontrol landscape canggung bila HP diangkat | iOS StandBy (keluhan) | Tombol media besar (≥ 72 dp) dan berjauhan |
-
-### 1.5 Night mode / sleep
-
-| Pola | Produk asal | Dampak untuk Asta |
-|---|---|---|
-| **Night Mode: seluruh layar diwarnai merah dan diredupkan otomatis** | iOS StandBy | Palet malam monokrom merah (§2.2.2) |
-| Night screensaver: **jam redup + suhu + alert**; **pixel shift anti burn-in**; hanya menggambar ulang yang berubah | Home Assistant kiosk / HA wall panel | A′ = jam + 1 baris + alert saja; pixel shift wajib |
-| **Ambient EQ** (kecerahan & warna mengikuti ruangan) | Google Nest Hub | Kecerahan mengikuti sensor cahaya (`sensors.read`) |
-| Bingkai foto **tidur otomatis di malam hari** | Aura / Skylight / Frameo | Frame (A″) tidak pernah aktif saat Jam Tenang |
-| Deep-sleep dim mode | SPOT | Avatar tidur + layar nyaris hitam saat Jam Tenang |
-| Tablet 24/7 **panas & baterai kembung** | HA wall panel (keluhan) | Anggaran FPS ketat + penurunan otomatis saat panas (§2.5) |
+- **Bahasa visual:** "Black Bulls di malam hari" — dasar hampir hitam yang hangat, teks krem (warna badan Asta), aksen **emas** (trim jubah) untuk fokus, **hijau** (mata Asta) untuk "Asta sedang mendengar/aktif", **merah** (permata headband) hanya untuk hal mendesak dan Mode Malam.
+- **Layout landscape:** panggung avatar di kiri (7 dari 12 kolom), kolom info di kanan (5 kolom) berisi jam besar + satu kartu glance. Pola ini gabungan dari *lock screen + Live Activity* iOS (jam di atas, satu kartu konteks di bawah) dan tata letak *now playing* landscape Apple Music/Deezer web (visual kiri, teks kanan).
+- **Hierarki siang:** avatar = area terbesar · jam = teks terbesar (terbaca 2 m) · glance = satu baris (terbaca 1–1,5 m). **Malam:** jam merah-redup memimpin, avatar kecil tertidur, glance hilang kecuali alarm berikutnya.
+- **Gerak:** hemat. Idle maksimal 15 fps, Mode Malam praktis 0 fps (hanya ganti menit + pixel shift). Animasi avatar = **pasangan gambar yang ditukar** + transformasi ringan (napas, geser), bukan video.
+- **Aset P1 untuk uji v1:** 12 gambar karakter (6 state × pasangan tukar) + ikon launcher + font Inter + set ikon Material Symbols (berlisensi terbuka, tidak digenerate).
 
 ---
 
-## 2. Design system
+## 1. Temuan riset Mobbin
 
-### 2.0 Prinsip (berkuasa di atas selera generik)
+**Cara riset.** Pencarian `search_screens` dan `search_flows` di Mobbin (iOS + web), beberapa sudut kata kunci per area. Semua pola di bawah adalah hal yang **benar-benar terlihat** di layar yang diamati; nama aplikasi asal dicatat di tiap butir. Tautan merujuk ke layar Mobbin.
 
-1. **Karakter adalah antarmuka.** Default selalu kembali ke Avatar Home (A).
-2. **Dua jarak pandang, dua jenis layar.**
-   - *Layar ambient* (A, A′, A″, overlay listening/speaking/alarm) dirancang untuk dibaca dari **1–2 m** tanpa disentuh.
-   - *Layar sentuh* (B, C, D, E, F, kartu, konfirmasi) dirancang untuk **jarak tangan (≤ 60 cm)** — orang yang sedang menyentuh layar pasti dekat.
-3. **Satu hero per layar.** Maksimal tiga level teks di layar ambient.
-4. **Gelap, tenang, jarang bergerak.** Gerak hanya untuk avatar dan transisi; latar statis.
-5. **Warna punya arti.** Emas = merek/aksi utama; merah rubi = hanya bahaya/kritis; hijau zamrud = aktif/mendengar/mic menyala. Warna tidak pernah satu-satunya pembawa arti (selalu ditemani ikon/teks).
-6. **Privasi terlihat (K9).** Mic/kamera aktif = indikator yang tidak bisa terlewat; Mode Tamu menyembunyikan konten pribadi.
-7. **Nol iklan, nol promosi** di layar mana pun.
+**Batas jujur riset.**
+- Mobbin **tidak memuat** layar iOS StandBy, Google Nest Hub, Echo Show, atau dasbor Home Assistant. Kata kunci "StandBy mode" mengembalikan nol hasil. Pola "layar meja landscape" karena itu **disimpulkan** dari layar portrait (lock screen, jam tidur, companion) dan dari layar web landscape (pemutar musik). Bagian yang merupakan inferensi saya ditandai *(inferensi)*.
+- Pencarian smart-home di platform **web** hanya mengembalikan dasbor admin (Tailscale, AWS, Okta) — tidak relevan, diabaikan.
+- Laporan benchmark publik (`research_notes/muse-charm-feature-benchmark-…/report.md`) **tidak bisa saya buka di sesi ini** (di luar direktori kerja yang diizinkan). Rujukan ke StandBy/Nest/HA di brief ini berasal dari FEATURE-PROPOSAL yang sudah disetujui, bukan dari Mobbin.
 
-### 2.1 Kanvas, grid & anatomi layout
+### 1.1 Standby / ambient / jam
 
-**Kanvas acuan (Pocophone F1, landscape K8):** 2246 × 1080 px. Asumsi density 440 dpi (faktor 2,75×) → **≈ 817 × 393 dp**. *(Verifikasi dengan `adb shell wm density`; bila berbeda, semua dp tetap berlaku, hanya ukuran fisik bergeser.)* 1 dp ≈ 0,173 mm fisik. Layar ini **IPS LCD**, bukan OLED (lihat §4).
-
-**Area aman:**
-- Poni (notch) F1 berada di salah satu sisi pendek saat landscape (± 29 dp). Karena orientasi `sensorLandscape` (bisa terbalik 180°), **margin kiri = kanan = 40 dp** supaya layout tidak melompat saat diputar.
-- Margin atas = bawah = **24 dp**. Mode imersif penuh (status bar & nav bar disembunyikan).
-- Area kerja: **≈ 737 × 345 dp**.
-
-**Grid:** 12 kolom, gutter 16 dp → lebar kolom ≈ **46,75 dp**. Baris vertikal dibagi tiga pita:
-
-| Pita | Tinggi | Isi |
-|---|---|---|
-| Strip status | 32 dp | Indikator mic/kamera, offline, Jam Tenang, Mode Tamu, badge Inbox (rata kanan) |
-| Konten | 281 dp | Hero layar |
-| Strip bawah | 32 dp | Petunjuk swipe / tombol sekunder (sering kosong) |
-
-**Peta navigasi (FEATURE-PROPOSAL §3):** dari A — tarik dari atas → B, swipe ke kanan (konten bergeser, layar kiri masuk) → C, swipe ke kiri → D, swipe dari bawah → E, long-press avatar / ikon roda kecil → F. Semua layar non-A **kembali otomatis ke A setelah 60 dtk tanpa sentuhan** (pola HA HUB). Swipe kebalikan selalu kembali ke A.
-
-> Catatan gestur: swipe ke B/E harus **dimulai minimal 48 dp dari tepi layar** dan swipe ke C/D minimal 32 dp dari tepi, supaya tidak bentrok dengan tarik-panel-notifikasi dan gestur Kembali Android (lihat §4).
-
-#### Anatomi tiap layar
-
-**A — Avatar Home (ambient)**
-```
-┌ 40 ┬───────── kolom 1–5 ─────────┬──────────── kolom 6–12 ────────────┬ 40 ┐
-│    │                              │                 [●mic][✉3][☾]  ←status│
-│    │      ┌──────────────┐        │  21:47              ← jam 112 sp    │
-│    │      │              │        │  Kamis, 4 Des       ← tanggal 26 sp │
-│    │      │   ASTA       │        │                                      │
-│    │      │  (300×300dp) │        │  [ikon] Shift baito 22:00  ← glance  │
-│    │      │              │        │                         36 sp, 1 baris│
-│    │      └──────────────┘        │                                      │
-│    │   ═ bayangan kontak ═        │                                      │
-└────┴──────────────────────────────┴──────────────────────────────────────┘
-```
-- Avatar: panggung kolom 1–5, kotak sprite 300 × 300 dp, rata bawah ke pita konten. Bayangan kontak elips dibuat terprogram (bukan aset).
-- Jam: kolom 6–12, rata kiri, baseline di ± 40% tinggi kanvas. Tanggal tepat di bawah.
-- Glance line: satu baris, ikon tipe 32 dp di depan, **maks. ± 22 karakter**, auto-shrink sampai 30 sp lalu elipsis. Kosong = baris tidak tampil (jam naik ke tengah vertikal).
-- Sentuh avatar = bicara (listening). Long-press avatar (600 ms) = Pengaturan.
-- Petunjuk swipe: empat "pil" 4 × 24 dp warna `gold-500` 40% di tengah tiap tepi, **hanya muncul 3 dtk setelah sentuhan**, tidak pernah permanen (burn-in).
-
-**A′ — Mode Malam (ambient)**
-- Latar hitam penuh. Jam **168 sp** palet malam, di tengah area drift (lihat pixel shift §2.5).
-- Satu baris di bawah jam (24 sp): alarm berikutnya ("⏰ 07:30") atau kosong.
-- Avatar tidur **120 dp**, pojok kiri-bawah, palet malam, *statis* (tanpa animasi) — boleh disembunyikan total saat Jam Tenang "dalam".
-- Strip status hanya menampilkan indikator mic/kamera (K9) dan alert kritis.
-- Sentuhan pertama = *bangun bertahap* (kecerahan naik 600 ms ke kecerahan malam-terbaca), bukan langsung ke A penuh.
-
-**A″ — Frame / Screensaver (ambient, v2)**
-- Foto layar penuh (crop *cover*), gradasi gelap 0→60% di 30% bawah.
-- Jam 40 sp + tanggal 18 sp di satu pojok; **pindah pojok tiap 10 menit** (anti burn-in).
-- Sesekali (≤ 1×/30 menit) Asta "mengintip" dari tepi (aset I-03) lalu hilang.
-- Sentuh = kembali ke A. Tidak pernah aktif saat Jam Tenang/Mode Malam.
-
-**B — Inbox & Percakapan (sentuh, v2)**
-- Header 28 sp "Inbox · 3" di pita atas.
-- Kiri kolom 1–5: daftar kartu ringkas (baris 88 dp: ikon tipe, judul 22 sp, waktu 16 sp, titik urgensi).
-- Kanan kolom 6–12: detail kartu terpilih (judul 30 sp, isi 22 sp, maks. 6 baris) + tombol "Tanya Asta", "Tutup", "Buka".
-- Tab kecil di atas daftar: "Kartu" | "Percakapan" (❓ riwayat percakapan bergantung runtime).
-- **Mode Tamu:** kartu keuangan/pesan diganti "Konten pribadi disembunyikan" (K9).
-
-**C — Hari Ini (sentuh + glance, v2)**
-- Kiri kolom 1–5: **kartu hero** "terpenting sekarang" (judul 34 sp — terbaca ± 1,2 m).
-- Kanan kolom 6–12: linimasa agenda (jam 24 sp angka tabular, judul 22 sp, chip tipe: kuliah/shift/janji).
-- Bawah kanan: baris chip timer/alarm aktif (hitung mundur hidup).
-- Susunan pagi = briefing; malam = wind-down (ganti urutan kartu, bukan ganti layout).
-
-**D — Rumah & Media (sentuh, v2)**
-- Pita atas (di bawah strip status): baris **chip perhatian** (scroll horizontal, urut kritis → info). Kosong = chip netral "Semua aman".
-- Kolom 1–7: grid tile 3 × 2 (tile ≈ 140 × 112 dp).
-- Kolom 8–12: kartu mini Now Playing (cover 96 dp, judul, tombol play/pause) bila ada media.
-- **Overlay Now Playing** (otomatis saat media mulai): cover 1:1 260 dp di kolom 1–5; kolom 6–12: judul 34 sp, artis 24 sp, progress bar 6 dp, kontrol 72 dp (prev / play-pause 88 dp / next), baris lirik/subtitle 28 sp. Tutup sendiri 10 dtk setelah media berhenti.
-
-**E — Alat (sentuh, v2)**
-- Maksimal 6 tombol besar, grid 3 × 2 (tombol ≈ 220 × 128 dp): ikon 48 dp + label 22 sp. Bila ≤ 4 tombol: grid 2 × 2 yang lebih besar.
-- Isi awal: Quick Actions, Lens, Catatan, Timer, Rumah.
-
-**F — Pengaturan (sentuh, v1 dasar)**
-- Dua panel: kiri kolom 1–4 daftar bagian (Asta, Tampilan, Suara, Privasi, Kesehatan Gadget, Tentang), baris 64 dp; kanan kolom 5–12 isi bagian, baris 72 dp dengan switch/slider/nilai.
-- Header bagian "Asta": potret kecil avatar (aset I-01) + nama.
-- v1 wajib: nama, tema/aksen, kecerahan, Mode Malam otomatis, **Jam Tenang** (rentang), volume, saklar mic.
-
-**Overlay (O)** — semua berada di atas A, menutup sendiri, lalu kembali ke A:
-
-| Overlay | Anatomi |
+| Pola konkret | Aplikasi asal |
 |---|---|
-| **Listening** | Avatar ganti pose listening di tempat. Jam menyusut ke 40 sp pojok kanan atas. Kolom 6–12: pil "● Mendengarkan…" (zamrud), **meter level 7 batang** (tinggi mengikuti RMS mic), transkrip sementara 28 sp (maks. 2 baris). Sentuh = batal. |
-| **Thinking** | Pose thinking. **Busur emas** berputar di sekeliling panggung avatar (1 putaran / 1,6 dtk). Teks 24 sp "Sebentar…". Setelah 8 dtk: "Aku kerjakan dulu, nanti kukabari" → kembali ke A, hasil masuk Inbox (pola Kai). |
-| **Speaking** | Pose speaking + mulut bergerak. Kolom 6–12: **caption 28 sp, maks. 3 baris**, dipotong per kalimat (kalimat lama memudar ke atas). Jam tetap 40 sp di pojok. |
-| **Kartu** (`screen.show`) | Kartu di kolom 5–12 (avatar tetap terlihat, menoleh ke kartu): judul 30 sp, isi 22 sp maks. 6 baris, gambar opsional 1:1 di kiri kartu, maks. 3 tombol 64 dp. |
-| **Alarm / Timer** | Layar penuh. Waktu/hitung mundur 140 sp, label 34 sp, dua tombol 88 dp: "Tunda" (sekunder) dan "Matikan" (primer emas). Avatar aset alarm. Saat malam: mulai dari palet malam, naik ke tema utama dalam 30 dtk. |
-| **Konfirmasi** (K10 / aksi sensitif) | Scrim 70%. Kartu tengah kolom 3–10: ikon peringatan oranye, judul "Asta minta izin", deskripsi aksi apa adanya (22 sp), sumber permintaan. Tombol kiri "Tolak" (sekunder), kanan "Izinkan" (**tahan 1,5 dtk** untuk aksi root, cincin progres mengisi). Tidak ada jawaban 30 dtk = **otomatis tolak**. Teks kecil "Tercatat di log". |
-| **Offline** | Tidak modal. Chip di strip status "Offline · jam & alarm tetap jalan" + avatar pose offline. Tidak berkedip, tidak merah. |
-| **Error** | Pose error 4 dtk + caption singkat 24 sp ("Aku nggak nangkep, coba lagi ya"), lalu kembali idle. |
-| **Indikator privasi** (selalu) | Mic aktif: pil zamrud "● Mic" di strip status, posisi tetap kanan atas. Kamera aktif: pil zamrud "● Kamera". Muncul di **semua** layar termasuk A′ dan A″. |
+| **Jam raksasa di atas, satu kartu konteks di bawah.** Tanggal kecil di atas jam; angka jam sangat besar (±¼ tinggi layar); di bawahnya satu kartu sudut membulat (radius besar, ±24–28 pt) berisi **satu angka utama + label kecil**, kadang progress bar tipis. Seluruh layar hanya punya dua blok informasi. | Live Activity di lock screen: [Strava](https://mobbin.com/screens/1e98a45d-14c5-4ef1-bc13-a5d65b2e6320), [Tiimo](https://mobbin.com/screens/8171ea74-fb00-475b-9362-cb10ee63264e), [Jomo](https://mobbin.com/screens/9dc8b7b4-1a33-48c4-b863-793c5d35064e), [Runbuds](https://mobbin.com/screens/8ebcad43-ccca-4a8e-81c2-70a0496a0393), [Sunlitt](https://mobbin.com/screens/e7f65163-1b63-4ad9-9624-40e24427091f), [Moonlitt](https://mobbin.com/screens/cee3304b-1709-427f-8ac4-7df615080050) |
+| **Warna kartu = makna konteks.** Sunlitt memakai gradien oranye ("golden hour"), Jomo hitam netral, Runbuds merah tua untuk sesi aktif. **Duolingo memakai merah gelap + maskot bermata merah menyala + teks "Last chance"** — urgensi disampaikan lewat warna kartu dan ekspresi karakter, bukan pop-up. | [Duolingo](https://mobbin.com/screens/269fa3a3-12a4-4b07-b3d3-87cfce4b95aa), Sunlitt, Runbuds |
+| **Maskot "mengintip" dari tepi kartu info.** Kepala karakter Duolingo terpotong di sudut kanan-bawah kartu, menyatu dengan data. | Duolingo |
+| **Jam tidur: latar hampir hitam, angka tipis besar di tengah, satu baris sekunder abu-abu kecil** ("8hrs 33min left"); alarm & sleep aid sebagai *chip* membulat di atas; dua tombol bulat berkontur di bawah. | [Pillow](https://mobbin.com/screens/7dada5ea-5d2f-49c7-a52b-081a197be339) |
+| **Jam ditumpuk jam-di-atas-menit, menit lebih transparan** — hierarki lewat opasitas, bukan ukuran; chip alarm kecil di bawah. | [TIDE](https://mobbin.com/screens/6da072f3-2c5d-493e-96b4-05869d8f5e9d) |
+| **Satu angka abu-abu di layar hitam, tanpa elemen lain.** | [Eight Sleep](https://mobbin.com/screens/68f06175-c25e-4736-ae38-e068917363fc), [(Not Boring) Timer](https://mobbin.com/screens/108ca34e-b1f9-4d9c-91bc-c67634db8faf) |
+| **Pengaturan jam kamar:** "Clock Display: Off At Night" dengan jam mati/nyala (22:00/07:00), **"Tap your Restore to see the time"** (sentuh untuk melihat jam di malam hari), **Daytime Brightness 60% / Nighttime Brightness 10%**. | [Hatch Sleep — Clock and Display](https://mobbin.com/flows/aaccd1df-7de0-4f9d-b3e3-edf9c9a3d3f6) |
 
-### 2.2 Warna
+### 1.2 AI companion / avatar / suara
 
-> Warna karakter (rambut, mata, bulu, jubah) mengikuti **character sheet K4**; hex di bawah adalah token **UI**, diselaraskan dengan sheet tetapi tidak menggantikannya.
-
-#### 2.2.1 Tema gelap utama ("Black Bulls")
-
-| Token | Hex | Pemakaian |
-|---|---|---|
-| `bg-base` | `#0A0A0C` | Latar semua layar |
-| `bg-raised` | `#16151A` | Kartu, tile, panel |
-| `bg-raised-2` | `#201E25` | Kartu terpilih, tombol sekunder, track slider |
-| `stroke` | `#2C2A31` | Garis 1 dp pengganti bayangan |
-| `scrim` | `#000000` @ 60–70% | Latar overlay modal |
-| `text-primary` | `#F2EDE4` | Teks utama (putih krem — mengikuti bulu krem) — kontras ± 17:1 |
-| `text-secondary` | `#B8B0A3` | Tanggal, metadata — ± 9:1 |
-| `text-tertiary` | `#7D776E` | Hanya teks ≥ 22 sp — ± 4,5:1 |
-| `gold-500` | `#C9A54C` | Aksen merek (trim jubah): aksi primer, jam saat aktif, busur thinking |
-| `gold-700` | `#8C6E2A` | Tekanan tombol primer, garis aksen redup |
-| `gold-900` | `#2A2314` | Latar chip/tombol bernuansa emas |
-| `emerald-500` | `#43C38A` | Mata hijau: listening, mic/kamera aktif, sukses |
-| `emerald-900` | `#10301F` | Latar pil "Mendengarkan" |
-| `steel-400` | `#9DA3AB` | Abu rambut: ikon netral, state tidak aktif |
-| `cream-200` | `#EADBC4` | Highlight lembut (pendaran panggung avatar 8%) |
-
-#### 2.2.2 Palet Mode Malam (A′, Jam Tenang)
-
-Monokrom merah, tanpa biru/hijau (pola StandBy Night Mode). Diterapkan sebagai palet tersendiri + filter warna merah pada avatar.
-
-| Token | Hex | Pemakaian |
-|---|---|---|
-| `night-bg` | `#000000` | Latar |
-| `night-primary` | `#B3261E` | Jam |
-| `night-secondary` | `#5C130F` | Baris alarm, ikon |
-| `night-tertiary` | `#330A08` | Garis, avatar tidur (setelah filter) |
-| `night-alert` | `#E0442F` | Alert kritis/alarm berbunyi (satu-satunya yang lebih terang) |
-
-- Kecerahan jendela Mode Malam: **target 1–3%** dari maksimum (dikalibrasi di device, lihat §4).
-- Di malam hari urgensi dibedakan oleh **kecerahan + ikon**, bukan hue (semua tetap merah), kecuali alarm yang memang membangunkan.
-
-#### 2.2.3 Warna urgensi (chip perhatian, kartu Inbox, titik daftar)
-
-| Tingkat | Hex | Ikon wajib | Contoh |
-|---|---|---|---|
-| Netral | `steel-400` `#9DA3AB` | — | "Semua aman" |
-| Info | `#7FB2E5` | (i) | Paket datang, cuaca |
-| Sukses | `emerald-500` `#43C38A` | ✓ | Timer gym selesai, tagihan lunas |
-| Perhatian | `#F08A3C` (oranye — *sengaja* jauh dari emas) | △ | Tagihan jatuh tempo 3 hari, pintu terbuka > 10 mnt |
-| Kritis | `#E5484D` (rubi — warna permata) | ⬣ / ! | Asap/bocor, suhu HP > ambang, tagihan lewat tempo |
-
-Aturan: **rubi hanya untuk kritis & error**, tidak pernah dekoratif. Latar chip = warna tingkat @ 14% di atas `bg-raised`; teks chip tetap `text-primary`.
-
-### 2.3 Tipografi
-
-**Keluarga:** **Plus Jakarta Sans** (OFL, dirancang di Jakarta — sentuhan lokal pemilik) untuk semua teks Latin, dibundel di aplikasi. **Jam & angka wajib memakai angka tabular** (`tnum`) supaya digit tidak "bergoyang" tiap menit — bila fitur `tnum` tidak tersedia di build font, ganti keluarga khusus jam (keputusan di OpenSpec). Teks Jepang (notifikasi LINE, nanti Mode Sensei) memakai fallback sistem **Noto Sans CJK JP**.
-
-**Dasar hitung keterbacaan:** tinggi huruf kapital ≈ 0,72 × ukuran font; 1 dp ≈ 0,173 mm. Teks dianggap nyaman dibaca bila tinggi kapitalnya ≥ ~16 menit-busur di mata (≥ 20 untuk sekilas-lirik).
-
-| Token | Ukuran | Bobot | Tinggi kapital fisik | Terbaca nyaman sampai | Dipakai di |
-|---|---|---|---|---|---|
-| `clock-xl` | 168 sp | 300 Light | ± 21 mm | > 3 m | Jam Mode Malam (A′) |
-| `clock-l` | 112 sp | 500 Medium | ± 14 mm | ± 2,4 m | Jam Avatar Home (A) |
-| `alarm` | 140 sp | 600 | ± 17 mm | ± 3 m | Overlay alarm/timer |
-| `glance` | 36 sp | 600 SemiBold | ± 4,5 mm | ± 1–1,2 m | Glance line |
-| `hero-title` | 34 sp | 700 | ± 4,2 mm | ± 1 m | Kartu hero C, judul Now Playing |
-| `card-title` | 30 sp | 700 | ± 3,7 mm | ± 80 cm | Judul kartu, judul overlay |
-| `caption-live` | 28 sp | 500 | ± 3,5 mm | ± 80 cm | Caption speaking, transkrip listening |
-| `date` | 26 sp | 500 | ± 3,2 mm | ± 70 cm | Tanggal di A |
-| `body` | 22 sp | 400 | ± 2,7 mm | jarak tangan | Isi kartu, baris daftar |
-| `label` | 20 sp | 600 | — | jarak tangan | Label tile & tombol |
-| `meta` | 16 sp | 500 | — | jarak tangan | Waktu, sumber, catatan kaki. **Ukuran terkecil yang boleh ada.** |
-
-**Jujur soal jarak:** pada layar 6,18″ hanya **jam** yang benar-benar terbaca dari 2 m. Glance line dirancang untuk ± 1 m (jarak nakas ke kepala). Isi kartu memang untuk jarak tangan — informasi yang *harus* sampai dari jauh wajib juga diucapkan.
-
-Aturan teks: rata kiri (kecuali jam malam yang di tengah), tanpa huruf kapital semua kecuali singkatan, tinggi baris 1,2× untuk judul dan 1,35× untuk isi, maksimal 6 baris isi per kartu.
-
-### 2.4 Komponen
-
-**Token dasar:** spasi kelipatan 4 dp — `4, 8, 12, 16, 24, 32, 48`. Target sentuh minimum **64 dp** (lebih besar dari standar 48 dp karena disentuh sambil lalu). **Tanpa bayangan**: kedalaman = langkah warna permukaan + garis `stroke` 1 dp.
-
-| Komponen | Spesifikasi |
+| Pola konkret | Aplikasi asal |
 |---|---|
-| **Kartu** | `bg-raised`, radius **24 dp**, padding 24 dp, garis `stroke` 1 dp. Strip urgensi opsional 4 dp di tepi kiri. Kartu terpilih: `bg-raised-2` + garis `gold-700`. |
-| **Chip** | Tinggi 40 dp (strip status: 28 dp), radius penuh (pil), padding horizontal 16 dp, ikon 20 dp + label 20 sp. Varian: netral / urgensi (§2.2.3) / status (mic, offline, tamu, Jam Tenang). |
-| **Tile rumah** | ± 140 × 112 dp, radius **20 dp**. Mati: `bg-raised`, ikon `steel-400`. Nyala: latar `gold-900`, ikon & label `gold-500`. Ikon 36 dp kiri atas, label 20 sp kiri bawah, nilai (suhu dsb.) 28 sp kanan atas. Ketuk = toggle langsung (optimistis); tahan = detail. |
-| **Tombol besar** | Tinggi 64 dp (alarm: 88 dp), radius **32 dp** (pil), label 20–24 sp. Primer: latar `gold-500`, teks `#0A0A0C`. Sekunder: `bg-raised-2`, teks `text-primary`. Bahaya: garis rubi 2 dp, teks rubi. Tombol Alat (E): 220 × 128 dp, radius 24 dp, ikon 48 dp di atas label. |
-| **Glance line** | Ikon tipe 32 dp (`gold-500`) + jarak 12 dp + teks `glance`. Satu baris, auto-shrink 36→30 sp lalu elipsis. Ganti isi = crossfade 240 ms. |
-| **Indikator state** | (1) *Pil mic/kamera*: 28 dp, `emerald-900` + titik & teks `emerald-500`. (2) *Meter level*: 7 batang 8 × (12–64) dp, radius 4, `emerald-500`. (3) *Busur thinking*: lebar 6 dp, sapuan 90°, `gold-500`, radius panggung avatar + 16 dp. (4) *Badge Inbox*: amplop 24 dp + angka 16 sp di lingkaran `gold-500`. |
-| **Baris daftar / pengaturan** | Tinggi 64–72 dp, padding horizontal 24 dp, pemisah `stroke` 1 dp. Switch: track 56 × 32 dp, aktif `gold-500`. Slider: track 6 dp, thumb 28 dp. |
-| **Scrim overlay** | `#000` 60% (konfirmasi 70%). **Tanpa blur.** |
-| **Petunjuk swipe** | Pil 4 × 24 dp `gold-500` 40%, hanya 3 dtk setelah interaksi. |
+| **Karakter memenuhi layar, chrome minimal.** Tolan: karakter berdiri full-body, hanya 3 ikon di bawah (kamera · chat · mic) dan satu chevron di tengah atas **dengan badge angka** (tarik turun = percakapan/inbox). | [Tolan](https://mobbin.com/screens/e3d06f86-9c1d-466e-aeb0-342a2e6ed946) |
+| **Mic aktif = pil berisi ✕ merah + ikon mic, plus strip waveform berwarna di tepi bawah layar** yang bergerak mengikuti suara. | Tolan |
+| **Ajakan bicara menempel di tubuh karakter:** chip "Start talking" dengan ikon gelombang tepat di bawah dada; tombol sekunder ditumpuk vertikal di tepi kanan. | [Grok companion](https://mobbin.com/flows/e2d268cf-49f7-4487-8e7b-b0aa9076cb92) |
+| **Thinking = cincin spinner di atas avatar;** speaking = kartu kaca di atas berisi teks ucapan (asli + terjemahan) dengan tombol kecil; mic = tombol bulat besar di tengah bawah. | [Speak](https://mobbin.com/screens/61556f91-425a-4d72-8912-56b2e0bd840e) |
+| **Thinking dengan karakter di dalam cincin progres** + teks "Generating … with Lee…". | [Finch](https://mobbin.com/screens/7719c649-c2b1-4ad7-aca6-1a232ba78c7d) |
+| **Caption gaya karaoke:** kalimat yang sedang diucapkan putih tebal, kalimat berikutnya abu-abu memudar ke bawah; tag emosi "[cheerful]"; tombol Stop berupa pil merah. Versi WhatsApp: layar hitam, bar equalizer kapsul biru, kontrol dalam satu kapsul gelap (keyboard · speaker · mute · tutup merah). | [Meta AI](https://mobbin.com/screens/a13d716b-b9dc-4775-9934-b5c881b221a3), [WhatsApp Meta AI](https://mobbin.com/screens/dec0a731-2082-472d-b294-c3503e650710) |
+| **Listening tanpa waveform:** hanya teks "Pi is listening.." di tengah + tombol bulat krem (… · CC · mic · ✕). Google: teks "Listening…" + **busur cahaya gradien dari tepi bawah**. Roku: cincin bercahaya di sekitar tombol mic. | [Pi](https://mobbin.com/screens/7f86354d-c06a-4c2f-8396-616c1ac2995c), [Google](https://mobbin.com/screens/6446a9af-3532-4ed8-b83f-614e6963d748), [Roku](https://mobbin.com/screens/9fc48322-f53d-463a-bde8-f2a5a92825d3) |
+| **Thinking yang tenang:** layar hitam, teks serif "Dot is reflecting on your letter…", gumpalan kecil berwarna persik yang berubah bentuk. Meta AI: pola titik (dot-matrix) beranimasi + label "Thinking". | [Dot](https://mobbin.com/screens/adf02679-bcb3-45b9-aee0-c1ddf9af20f7), [Meta AI](https://mobbin.com/screens/ccc6cae2-ce09-4d1f-8182-0ca64d9472cb) |
+| **Nama karakter sebagai pil di atas** ("Sammie · Your Friend"); bubble percakapan menimpa tubuh avatar. | [Replika](https://mobbin.com/screens/e03cb64b-64b4-42c1-9d51-e47204270ba7) |
+| **Karakter mengekspresikan status sistem:** baterai berwajah dengan persentase (Flo), robot berkacamata hitam saat streak berhasil (Mimo), hewan peliharaan dengan bar hati/energi (Abode). | [Flo](https://mobbin.com/screens/b7cf47fb-2a0c-4ef0-9872-06eb1f311b3c), [Mimo](https://mobbin.com/screens/f5333bf0-bc83-4ccc-aa63-615816678920), [Abode](https://mobbin.com/screens/d450f05c-bebb-4852-a443-c8f62468ff03) |
+| **App Muse sendiri:** karakter kecil ("Kit") di atas percakapan; tugas terjadwal tampil sebagai kartu ("Daily morning paper · Scheduled task" + tombol). | [Muse](https://mobbin.com/screens/c4249b96-4ec6-4ce1-bb5c-0f7955256d6a) |
 
-Ikon: garis membulat 2 dp di grid 24 dp, diskalakan 20–48 dp (lihat §3.3 soal sumber ikon).
+### 1.3 Smart home
 
-### 2.5 Motion
-
-**Durasi & easing**
-
-| Token | Durasi | Easing | Pemakaian |
-|---|---|---|---|
-| `micro` | 120 ms | standar | Tekan tombol, toggle tile, kedip |
-| `state` | 180 ms | standar | Crossfade pose avatar antar state |
-| `standard` | 240 ms | standar | Ganti isi glance, chip masuk/keluar |
-| `enter` | 200 ms | decelerate | Overlay masuk (fade + naik 16 dp) |
-| `exit` | 160 ms | accelerate | Overlay keluar |
-| `screen` | 320 ms | standar | Pindah layar A↔B/C/D/E (geser penuh) |
-| `wake` | 600 ms | decelerate | Bangun dari Mode Malam (kecerahan) |
-
-Easing: *standar* = cubic-bezier(0.2, 0, 0, 1); *decelerate* = (0, 0, 0, 1); *accelerate* = (0.3, 0, 1, 1). Swipe **mengikuti jari**; dilepas > 30% lebar/tinggi atau kecepatan > 1000 dp/dtk = pindah, selain itu kembali dengan `standard`. Tanpa efek pantul berlebihan.
-
-**Prinsip animasi avatar** (realistis untuk aset hasil generate, lihat §3.1):
-1. **Pose diam + gerak terprogram.** Setiap state punya pose dasar; "hidup"-nya datang dari transformasi kecil: napas (skala Y 1,000 → 1,012, 4 dtk/siklus), mengambang (translasi Y ± 3 dp, 6 dtk), dan pertukaran gambar singkat (kedip, mulut).
-2. **Kedip** tiap 3–7 dtk acak: buka → setengah → tutup → buka dalam ± 160 ms.
-3. **Perilaku idle** (melirik, menguap, meregang) dipicu acak, **maks. 1× per 45 dtk**, durasi 1,5–3 dtk, lalu kembali ke pose dasar.
-4. **Mulut bicara** ditukar 3–4 bentuk pada 10–12 fps selama TTS berjalan (amplitudo bila tersedia, pola semu bila tidak — §4).
-5. **Reaksi** (charging, dibalik, disentuh) boleh memotong idle, tidak boleh memotong listening/speaking/alarm.
-6. Pergantian state = crossfade `state` 180 ms; tidak ada "lompatan" posisi.
-
-**Anggaran FPS**
-
-| Situasi | Batas |
+| Pola konkret | Aplikasi asal |
 |---|---|
-| Idle A | Avatar ≤ **12 fps**; elemen lain 0 fps (hanya redraw saat menit berganti) |
-| Listening/Speaking | Avatar ≤ 15 fps, meter level ≤ 20 fps |
-| Transisi layar/overlay | 60 fps, **hanya selama durasi transisi** |
-| Mode Malam / Jam Tenang | **≤ 1 fps** efektif: avatar statis, jam redraw per menit |
-| Frame (A″) | Ganti foto tiap 30–60 dtk, crossfade 1 dtk; selebihnya 0 fps |
-| Suhu tinggi (ambang di OpenSpec, dari `device.health`) | Semua batas dibagi dua; di atas ambang kedua → avatar statis + layar redup |
+| **Tile membulat 2 kolom; status = isi warna.** Menyala = isi kuning hangat dengan ikon gelap + baris "On • 100%"; mati = abu-biru; **offline = abu dengan segitiga peringatan**. | [Google Home](https://mobbin.com/screens/2e24550f-ded1-432a-8da7-6470a509196d), [flow Devices](https://mobbin.com/flows/8b62ccef-2298-47f2-8193-d740fac356e4) |
+| **Kartu = slider.** Hue: kartu ruangan lebar penuh di latar gelap; saat diredupkan, **isi kartu menjadi level kecerahan** (13% terisi); toggle di kanan. | [Philips Hue](https://mobbin.com/screens/386b38f7-4da6-4e79-8493-693d287f075c) |
+| **Blok ruangan berwarna besar + chip skenario horizontal** ("Rise and shine · 7:00 AM · Daily", "After work"). | [IKEA Home smart](https://mobbin.com/flows/053fd623-38cb-4aa1-88b6-79928166c2c7) |
+| **Saran berbingkai garis putus-putus**, tile favorit, kolom "Ask Alexa…" dengan mic di dasar layar. | [Amazon Alexa](https://mobbin.com/flows/7db28eda-b3e6-4948-ae78-198c4bc7d466) |
+| **Tile dengan tombol daya bulat di pojok kanan-atas.** | [SmartThings](https://mobbin.com/screens/0a9e6ea2-77fc-49d4-9754-313d7fd32a10) |
 
-**Anti burn-in & peredupan** (layar menyala 24/7)
+### 1.4 Media
 
-| Aturan | Nilai |
+| Pola konkret | Aplikasi asal |
 |---|---|
-| Pixel shift seluruh layar ambient | Geser acak dalam kotak **± 6 dp** tiap 60 dtk (A, A″); **± 12 dp** tiap 60 dtk untuk jam A′ (area drift lebih besar karena jam statis berjam-jam) |
-| Elemen statis | Strip status & petunjuk swipe ikut pixel shift; ikon status yang tidak berubah > 30 mnt diredupkan ke 50% |
-| Redup bertahap (siang) | Tanpa interaksi 2 mnt → 70% kecerahan; 10 mnt → 40% (atau masuk Frame, v2) |
-| Kecerahan otomatis | Mengikuti sensor cahaya ambient; ruangan gelap → otomatis Mode Malam |
-| Mode Malam | Palet merah, kecerahan 1–3%, avatar statis, **tanpa** idle behavior, tanpa petunjuk swipe |
-| Jam Tenang (V1-8) | Semua aturan Mode Malam + **tanpa suara, tanpa event proaktif, tanpa reaksi berisik** (reaksi sentuhan diganti kedip pelan tunggal). Pengecualian: alarm yang disetel pemilik & alert kritis |
+| **Landscape terbelah dua: sampul + kontrol di kiri, lirik di kanan.** Baris lirik aktif terang & tebal, baris lain redup/blur; latar = warna dominan sampul yang digelapkan. | [Apple Music web](https://mobbin.com/screens/a4d30e7d-ea87-4cbe-a591-d51ab9ac879a), [Deezer web](https://mobbin.com/screens/5b32824f-5503-4c29-b37a-6d733563574c) |
+| **Layar penuh imersif:** sampul/visual memenuhi latar dan digelapkan, sampul kecil + judul di kiri-bawah, progress selebar layar, kontrol di tengah bawah. | [Spotify web](https://mobbin.com/screens/efef0633-0ba7-47c1-bdfe-f2f9e5359982) |
+| **Latar mengambil warna sampul** (Deezer pink, YouTube Music merah marun); tombol play = lingkaran putih besar, prev/next lebih kecil. | [Deezer](https://mobbin.com/screens/6efd67b7-6a9a-466e-80bf-648638064d76), [YouTube Music](https://mobbin.com/screens/de099253-717e-4622-8a0d-ca3b1106055a) |
+| **Lirik:** satu baris aktif besar tebal, sisanya pudar — Apple Music memburamkan baris berikut; Deezer memakai warna penuh + baris berikut 50% opasitas. | [Apple Music](https://mobbin.com/screens/cb958c7e-d09c-4a3c-95dd-4f14b2dbd066), [Deezer](https://mobbin.com/screens/4d076e31-d344-49a1-917e-43a909ba0345) |
 
-### 2.6 Aturan jam vs avatar vs glance line
+### 1.5 Malam / tidur
 
-| Layar | Hero visual | Hero informasi | Sekunder | Tersier |
+| Pola konkret | Aplikasi asal |
+|---|---|
+| **Alarm berbunyi:** jam tipis besar, "Time to wake up!", **Snooze = pil oranye**, **stop = tombol bulat "Press and hold to stop"** (tahan agar tidak tak sengaja). TIDE: Snooze pil putih + "Get up" pil transparan, jam dalam lingkaran dengan titik progres. | [Pillow](https://mobbin.com/screens/d54a6c0a-137c-472d-883a-b3fc76940e4b), [TIDE](https://mobbin.com/screens/951a907e-fbcd-4ba4-8e7f-c2ccec28ba5f) |
+| **Wind-down sebagai hitung mundur + garis waktu:** "Sleep in 1h 46m", ikon 10 PM → 11 PM → 7 AM di satu garis. | [Opal](https://mobbin.com/flows/c429f5a9-21a1-4d0c-9c57-bf48e21978b7) |
+| **Kalimat rencana + dua waktu besar:** "Your alarm will go off at 6:20 AM. Get to bed by 9:18 PM"; dua angka besar dengan label huruf kapital kecil di bawahnya. | [WHOOP](https://mobbin.com/screens/228a22e8-9ec0-4e97-b77c-4a4d3e1e0e70) |
+| **Ringkasan tidur = satu angka besar + kata penilai + 3 metrik.** Eight Sleep (gauge busur bergaris, "86 · In range", Quality/Consistency/Time slept), Garmin ("84 · Good · 6h 55m"), Flo (cincin "Good" + "Rise and shine"). | [Eight Sleep](https://mobbin.com/screens/ba56a4c8-589a-40e5-80b8-f731d661edc3), [Garmin](https://mobbin.com/screens/30ade06c-38dd-431a-b6fb-16a4bdefd0a8), [Flo](https://mobbin.com/screens/3ef54ae8-e4bf-49a1-b733-dd3037f75383) |
+| **Pengingat wind-down 30 menit sebelum jam tidur.** | [Headspace](https://mobbin.com/screens/a38cf94c-bbad-4e8c-97b7-95771309651d) |
+| **"Ready for bed?" + slider "Swipe to play"** — aksi malam memakai gestur yang sengaja, bukan ketukan. | [Calm Sleep](https://mobbin.com/screens/1480e9b1-d1f9-4a5f-b247-57401e7e0c0e) |
+| **Jadwal mode tidur:** jam mulai/akhir + pil hari (S M T W T F S). | [Instagram](https://mobbin.com/flows/2bba9947-570c-4416-895b-75a3eaed698f) |
+
+### 1.6 Inbox / briefing (pelengkap untuk layar B & C)
+
+| Pola konkret | Aplikasi asal |
+|---|---|
+| **Baris chip konteks di atas** (status aktif, cuaca "32°C"), **banner oranye yang bisa ditutup**, cincin metrik, kartu teks AI berjudul pendek. | [Bevel](https://mobbin.com/screens/b3d64dfc-fba8-45cb-b3a8-68abc557ae4b) |
+| **Daftar bernomor "My Daily 5"** dengan kategori kecil di atas judul. | [SCMP](https://mobbin.com/screens/90cc2499-4bc3-493f-a42b-705057c4cbf9) |
+| **Satu kartu hero besar** di atas daftar. | [Particle](https://mobbin.com/screens/a44dd637-6e5c-4477-9d5f-76223aa7847d) |
+
+### 1.7 Sintesis — 10 aturan yang dibawa ke design system
+
+1. **Dua blok saja di layar idle** (jam + satu kartu) — lock screen/Live Activity.
+2. **Warna kartu membawa urgensi**, ekspresi karakter memperkuatnya — Duolingo.
+3. **Karakter adalah antarmuka; chrome ≤ 3 elemen kecil** — Tolan, Grok.
+4. **Inbox = tarik dari atas dengan badge angka** — Tolan.
+5. **Listening = cahaya/strip di tepi bawah + label satu kata**, bukan panel besar — Google, Tolan, Pi.
+6. **Thinking = karakter + cincin/gerak pelan**, bukan spinner generik — Finch, Speak, Dot.
+7. **Caption = karaoke satu kalimat aktif** — Meta AI, Apple Music.
+8. **Malam = hitam + satu angka + kecerahan 10% + sentuh-untuk-lihat** — Pillow, Eight Sleep, Hatch.
+9. **Aksi penting/berisiko memakai tahan-untuk-konfirmasi** — Pillow, Calm Sleep.
+10. **Landscape = visual kiri, teks kanan** — Apple Music/Deezer web.
+
+---
+
+## 2. Design system Asta
+
+### 2.1 Kanvas & grid
+
+**Ukuran acuan.** 2246×1080 px. Densitas default LineageOS untuk beryllium ≈ 440 dpi (faktor 2,75) → **±817 × 393 dp**. ⚠️ Wajib dicek di device (`adb shell wm size` & `wm density`) sebelum angka grid dikunci di OpenSpec; semua ukuran di bawah dalam dp/sp sehingga tetap proporsional.
+
+**Konversi fisik** (untuk aturan keterbacaan): 1 dp ≈ 0,173 mm → 10 mm ≈ 58 dp.
+
+**Grid 12 kolom landscape**
+
+| Token | Nilai |
+|---|---|
+| `margin.h` (kiri/kanan) | 40 dp — **+ inset notch** di sisi tempat notch berada (dibaca dari `WindowInsets.displayCutout`, ±32 dp) |
+| `margin.v` (atas/bawah) | 24 dp |
+| `gutter` | 16 dp |
+| Lebar konten | ±737 dp → 12 kolom × ±46 dp |
+| `stage` (panggung avatar) | kolom 1–7 |
+| `rail` (kolom info) | kolom 8–12 (±296 dp) |
+| Satuan spasi | kelipatan 8 dp (4 dp hanya untuk jarak ikon–teks) |
+| Zona tepi gestur | 24 dp dari tiap tepi (lihat §2.3) |
+
+Orientasi: **`sensorLandscape`** — layar ikut bila dock dibalik 180°, inset notch otomatis pindah sisi. Reaksi "HP dibalik" dipicu sensor gerak, bukan rotasi layout.
+
+### 2.2 Hierarki jam vs avatar vs glance line
+
+| Konteks | Peringkat 1 | Peringkat 2 | Peringkat 3 | Disembunyikan |
 |---|---|---|---|---|
-| A (siang) | **Avatar** (elemen terbesar) | **Jam 112 sp** (teks terbesar) | Glance line 36 sp | Tanggal 26 sp, strip status |
-| A saat overlay listening/speaking | Avatar | Transkrip/caption 28 sp | Jam menyusut 40 sp pojok | — (glance disembunyikan) |
-| A′ (malam) | **Jam 168 sp** | — | Baris alarm 24 sp | Avatar tidur 120 dp |
-| A″ (frame) | **Foto** | Jam 40 sp pojok | Tanggal 18 sp | Asta mengintip sesekali |
-| Alarm | Waktu 140 sp | Label 34 sp | Avatar alarm | Tombol |
+| **Siang, idle (A)** | Avatar — area terbesar (stage, tinggi ±300 dp) | Jam — **teks terbesar**, terbaca 2 m | Glance line — terbaca 1–1,5 m | — |
+| **Mode Malam (A′)** | Jam merah-redup di tengah | Avatar kecil tertidur | Chip alarm berikutnya (bila ada) | Glance, badge Inbox, semua warna selain merah |
+| **Overlay aktif** | Isi overlay (caption, kartu, alarm) | Avatar bereaksi | Jam mengecil ke pojok rail (28 sp) | Glance |
+| **Frame (A″)** | Foto | Jam kecil | Asta mengintip sesekali | Glance |
 
-Aturan tambahan:
-- Jam **tidak pernah hilang** dari layar ambient (minimal versi 40 sp di pojok).
-- Glance line **satu sumber pada satu waktu**, prioritas: timer aktif > alarm < 1 jam > acara/shift berikutnya > isi manual `glance.set` > kosong.
-- Jam & glance tidak pernah bertumpuk di atas avatar.
-- Format jam 24 jam (`21:47`), tanggal Bahasa Indonesia ("Kamis, 4 Des").
+*Catatan penyesuaian peta layar:* FEATURE-PROPOSAL §3 menulis "Asta tengah layar; jam kecil + glance line di bawahnya". Di landscape 393 dp, menumpuk jam + glance di bawah avatar akan memangkas avatar menjadi < 200 dp. Brief ini menerjemahkannya sebagai **avatar di panggung kiri + jam & glance di kolom kanan** — isi dan urutan baca sama, hanya disusun menyamping. Bila pemilik tetap ingin avatar persis di tengah, alternatifnya tercatat di §2.10 (Varian A-tengah).
 
-### 2.7 Tema & nama custom (V1-7)
+### 2.3 Navigasi (sesuai FEATURE-PROPOSAL §3)
 
-- v1 = **satu tema gelap utama + palet malam**. Usulan jawaban PRD §10 Q5: tidak ada tema terang di v1 (layar kamar 24/7; tema terang menyilaukan dan memperbesar risiko panas).
-- "Tema custom" v1 = pilihan **warna aksen** pengganti `gold-500` (mis. emas / zamrud / steel), semua token turunan dihitung dari satu warna. Warna urgensi & palet malam **tidak** ikut berubah.
-- Nama "Asta" muncul di: header Pengaturan, judul overlay konfirmasi, label launcher. Tidak ada string "Muse" generik di teks yang terlihat (kecuali atribusi wajib).
+| Gestur dari Avatar Home | Tujuan | Kembali |
+|---|---|---|
+| Tarik ke bawah dari tepi atas | **B · Inbox & Percakapan** | Geser ke atas / ✕ / diam 30 dtk |
+| Geser ke kanan (konten bergerak ke kanan) | **C · Hari Ini** (layar di kiri) | Geser ke kiri / diam 60 dtk |
+| Geser ke kiri | **D · Rumah & Media** (layar di kanan) | Geser ke kanan / diam 60 dtk (kecuali Now Playing aktif) |
+| Geser ke atas dari tepi bawah | **E · Alat** | Geser ke bawah / diam 30 dtk |
+| Tekan lama avatar (600 ms) atau ikon ⚙ pojok kanan-atas | **F · Pengaturan** | Tombol ← / diam 120 dtk |
+| Ketuk avatar | Mulai bicara (overlay Listening) | — |
+
+- **Petunjuk tepi (edge hint):** di A, tiap arah punya penanda kecil 24 dp di tepinya (chevron + label 16 sp, opasitas 40%) — pola chevron-dengan-badge Tolan. Penanda atas membawa **badge angka Inbox** (lingkaran emas 20 dp). Penanda menghilang setelah 10 dtk tanpa interaksi, muncul lagi saat disentuh.
+- **Tidak ada menu bertingkat.** Dari B–E hanya bisa kembali ke A (bukan pindah samping B→C), supaya peta mental tetap "satu pusat".
+- **Auto-kembali ke A** sesuai prinsip FEATURE-PROPOSAL §3 (karakter adalah antarmuka). Pengecualian: Now Playing, alarm, dan kartu konfirmasi tidak ditutup otomatis.
+- **Mode tamu (K9):** navigasi sama, tetapi isi B dan kartu keuangan/pesan di C diganti kartu "Konten pribadi disembunyikan".
+
+### 2.4 Anatomi layout per layar
+
+Diagram skala kasar 816 × 393 dp. `│` = batas stage/rail.
+
+**A · Avatar Home (siang)**
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ ● mic            ˅ 2 (Inbox)                                     ⚙   │ 32dp  bar status (ikon 20dp, 40% opas.)
+│                                          │  07:45                    │ jam 104sp
+│           ┌──────────────┐               │  Kamis, 4 Des             │ tanggal 22sp
+│           │              │               │                           │
+│           │  ASTA        │  stage        │ ┌───────────────────────┐ │
+│           │  (±300dp)    │  kol 1–7      │ │ ◷  Shift baito 18:00  │ │ kartu glance: 1 baris 32sp
+│           │              │               │ │    dalam 2 j 15 m ▓▓░ │ │ + meta 20sp + progress opsional
+│           └──────────────┘               │ └───────────────────────┘ │
+│        (bayangan elips)                  │                           │
+│ ‹ Hari Ini              ˄ Alat                          Rumah ›      │ 24dp  edge hint
+└──────────────────────────────────────────────────────────────────────┘
+```
+- Avatar ditambatkan ke **garis dasar** stage (kaki di 24 dp dari bawah), tengah horizontal stage.
+- Kartu glance memakai pola Live Activity: ikon 28 dp kiri, teks satu baris, meta di bawah, progress 6 dp opsional. Bila tidak ada isi glance → kartu tidak tampil (jam + tanggal saja), bukan kartu kosong.
+- Warna kartu glance mengikuti tingkat urgensi (§2.5).
+
+**A′ · Mode Malam**
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│                                                                      │
+│                        02:17                                         │ jam 168sp, merah redup, tengah
+│                                                                      │
+│                   ⏰ 07:30                         (Asta tidur 120dp)│ chip alarm 22sp · avatar pojok kanan-bawah
+└──────────────────────────────────────────────────────────────────────┘
+```
+- Latar `#000000`. Kecerahan sistem 10% (Hatch) + opsi peredup perangkat lunak (lapisan hitam 0–50%).
+- Opsi **"Jam mati saat malam, sentuh untuk lihat"** (Hatch): layar hitam total, sentuh → jam muncul 10 dtk lalu padam.
+- Avatar = gambar `sleep` diperkecil (120 dp) dengan filter warna merah-redup (§2.5), tanpa animasi napas.
+- Tidak ada edge hint, badge, atau glance. Alarm berikutnya hanya bila ≤ 12 jam lagi.
+
+**A″ · Frame (v2)**
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ [ foto penuh layar, gradien gelap 0→60% di 30% bawah ]               │
+│                                                                      │
+│ 07:45                                                    (Asta intip)│ jam 56sp kiri-bawah · Asta mengintip dari tepi kanan
+└──────────────────────────────────────────────────────────────────────┘
+```
+- Ganti foto tiap 60 dtk dengan crossfade 1,2 dtk; tanpa efek zoom (hemat GPU). Asta mengintip 1× per 10 menit selama 5 dtk (pola maskot-di-tepi Duolingo).
+
+**B · Inbox & Percakapan (v2)** — master-detail
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ Inbox · 3 baru                                                  ✕    │ judul 28sp
+│ ┌────────────────────┐ │ ┌──────────────────────────────────────────┐│
+│ ▌Tagihan listrik  ●  │ │ │ ▌ TAGIHAN · jatuh tempo besok            ││ kartu fokus: label kapital 16sp
+│ └────────────────────┘ │ │   ¥4.320 — Tokyo Denryoku                ││ judul 32sp
+│ ┌────────────────────┐ │ │   Bayar sebelum 5 Des.                   ││ isi 22sp
+│ ▌Briefing pagi       │ │ │                                          ││
+│ └────────────────────┘ │ │ [ Tanya Asta ]   [ Tutup ]               ││ tombol besar 64dp
+│  kol 1–5 (daftar)      │ └──────────────────────────────────────────┘│ kol 6–12
+└──────────────────────────────────────────────────────────────────────┘
+```
+- Daftar: kartu ringkas 72 dp tinggi, **garis urgensi 6 dp di kiri** (warna §2.5), titik emas = belum dibaca. Riwayat percakapan di bawah daftar kartu, dipisah judul "Percakapan".
+- Pola kategori-kapital-kecil-di-atas-judul dari SCMP; satu kartu fokus besar dari Particle.
+
+**C · Hari Ini (v2)**
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ (☁ 12°C) (⏱ Timer 08:12) (💪 Gym hari ini)                          │ baris chip 22sp
+│ ┌──────────────────────┐ │  09:00  ●── Kuliah Linguistik           │
+│ │ TERPENTING SEKARANG  │ │  13:00  ○── Makan siang                 │ garis waktu 24sp
+│ │ Shift 18:00          │ │  18:00  ◉── Shift baito (3 j)           │ titik aktif = emas
+│ │ berangkat 17:20      │ │  23:30  ☾── Waktunya wind-down          │
+│ └──────────────────────┘ │                                         │
+│  kol 1–5 (hero 48sp)       kol 6–12                                │
+└──────────────────────────────────────────────────────────────────────┘
+```
+- Pagi: hero = ringkasan tidur (angka besar + kata penilai + 3 metrik, pola Eight Sleep/Garmin). Malam: hero = hitung mundur wind-down ("Tidur dalam 1 j 20 m", pola Opal/WHOOP).
+
+**D · Rumah & Media (v2)**
+```
+Rumah (default)
+┌──────────────────────────────────────────────────────────────────────┐
+│ ⚠ Pintu depan terbuka 12 m      ⚠ Suhu kamar 29°C                   │ chip "perlu perhatian"
+│ ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌────────────┐          │
+│ │ 💡 Lampu    │ │ ❄ AC       │ │ 🔌 Steker   │ │ 🌙 Mode     │          │ tile 160×120dp, 2 baris maks
+│ │ Nyala·60%  │ │ 24°C       │ │ Mati       │ │   tidur    │          │
+│ └────────────┘ └────────────┘ └────────────┘ └────────────┘          │
+│ ▶ Now Playing: Drip — BABYMONSTER                    (bar mini 56dp) │
+└──────────────────────────────────────────────────────────────────────┘
+Now Playing (muncul otomatis saat media diputar, layar penuh)
+┌──────────────────────────────────────────────────────────────────────┐
+│ ┌──────────┐            │   baris lirik sebelumnya (28sp, 35%)       │
+│ │  SAMPUL  │ 240dp      │   BARIS AKTIF (40sp, tebal, krem)          │
+│ └──────────┘            │   baris berikut (28sp, 35%)                │
+│ Judul 28sp · Artis 20sp │                                            │
+│ ━━━━━━━━○───── 1:41     │                                            │
+│   ⏮    ( ⏯ 80dp )   ⏭  │                                  Asta kecil│
+└──────────────────────────────────────────────────────────────────────┘
+```
+- Tile: pola Google Home (isi warna = status, offline = abu + ⚠); kecerahan lampu = kartu-sebagai-slider (Hue) saat tile ditekan lama.
+- Now Playing: pola Apple Music/Deezer web. Latar = warna dominan sampul digelapkan ke luminans ≤ 12%. Tanpa lirik → kolom kanan berisi judul besar 40sp + avatar menari kecil.
+
+**E · Alat (v2)**
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│  ┌────────────┐ ┌────────────┐ ┌────────────┐                       │
+│  │  ⚡         │ │  ◎         │ │  ✎         │                        │ tombol 200×140dp, ikon 48dp,
+│  │ Quick      │ │ Lens       │ │ Catatan    │                        │ label 24sp, maks 6
+│  └────────────┘ └────────────┘ └────────────┘                       │
+│  ┌────────────┐ ┌────────────┐ ┌────────────┐                       │
+│  │ ⏱ Timer    │ │ ⌂ Rumah    │ │ ☾ Tidur    │                        │
+│  └────────────┘ └────────────┘ └────────────┘                       │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+**F · Pengaturan (v1 dasar)** — master-detail
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ ← Pengaturan                                                         │
+│ ▸ Asta           │ Tampilan                                           │
+│   Tampilan  ◀    │ Kecerahan siang ━━━━━━━━○── 60%                    │ baris 72dp, label 22sp
+│   Jam Tenang     │ Kecerahan malam ━○───────── 10%                    │
+│   Suara          │ Mode Malam  [Otomatis ▾]   Jam mati malam  [○ ]    │
+│   Privasi        │ FPS idle    (15) (30)                              │
+│   Kesehatan      │                                                    │
+│  kol 1–4         │ kol 5–12                                           │
+└──────────────────────────────────────────────────────────────────────┘
+```
+- Jam Tenang: jam mulai/akhir + pil hari (pola Instagram), saklar "ikuti jadwal tidur dari Muse".
+- Kesehatan Gadget: baris status dengan titik warna (suhu, baterai, Wi-Fi, uptime).
+- Pengaturan dilihat dari dekat (≤ 60 cm) → boleh memakai skala teks "dekat" (§2.6).
+
+**Overlay** (menimpa A; semua menutup sendiri lalu kembali ke A kecuali disebut)
+
+| Overlay | Anatomi | Pola asal |
+|---|---|---|
+| **Listening** | Avatar → pose `listen`. **Strip cahaya hijau 8–24 dp di tepi bawah** yang tingginya mengikuti volume mic; label "Mendengar…" 28sp di rail menggantikan glance; **indikator mic** (titik hijau + ikon) di pojok kiri-atas selama mic aktif (K9); tombol ✕ 64 dp di rail bawah. | Google, Tolan, Pi |
+| **Thinking** | Avatar → pose `think`. **Busur emas** (arc 90°, tebal 4 dp) berputar pelan mengelilingi kepala avatar, 1 putaran / 1,6 dtk; label "Asta mikir…" 28sp. | Finch, Speak, Dot |
+| **Speaking** | Avatar → tukar `speak_open`/`speak_closed`. Rail berubah jadi **panel caption**: kalimat aktif 36sp tebal krem, kalimat sebelumnya 24sp 40% opasitas di atasnya, maksimal 4 baris tampil; jam mengecil ke pojok (28sp). | Meta AI, WhatsApp |
+| **Kartu (`screen.show`)** | Kartu 9 kolom di tengah-kanan, avatar menyusut 70% di kiri. Label kapital 16sp · judul 32sp · isi 22sp (maks 4 baris) · ≤ 2 tombol besar. Tutup otomatis 20 dtk bila tanpa tombol. | Live Activity, Particle |
+| **Alarm / Timer selesai** | Layar penuh, **mengalahkan Mode Malam & Jam Tenang** dengan kecerahan naik bertahap 10→60% dalam 10 dtk. Label 40sp, jam 120sp, Asta pose `alarm`. **Tunda = pil emas 80 dp**; **Matikan = tombol bulat "tahan 1,5 dtk"** dengan cincin progres. Tidak menutup sendiri. | Pillow, TIDE |
+| **Konfirmasi (K10, aksi sensitif)** | Kartu tengah 10 kolom, garis atas merah. Kalimat apa yang akan dilakukan (24sp) + detail (20sp). Tombol **Tolak** (sekunder, kiri) dan **Izinkan = tahan 1,5 dtk** (emas, kanan). Kedaluwarsa 60 dtk = ditolak. Tidak menutup sendiri. | Pillow, Calm Sleep |
+| **Offline** | **Bukan modal.** Chip di bar status "Offline — jam, alarm, timer tetap jalan" (amber); avatar pose `offline` selama 8 dtk lalu kembali `idle`; chip tetap sampai tersambung. | Google Home (offline tile) |
+| **Error** | Avatar pose `error` + kartu berpita merah satu kalimat ("Asta nggak nangkep, coba lagi ya") 8 dtk. | Duolingo (karakter membawa emosi) |
+
+### 2.5 Palet warna
+
+Prinsip: hangat dan gelap, tidak ada putih murni (silau di kamar), aksen diambil dari kostum Asta sehingga UI dan karakter terasa satu.
+
+**Tema utama "Black Bulls" (siang/sore)**
+
+| Token | Hex | Pakai | Asal |
+|---|---|---|---|
+| `bg.base` | `#0C0B0D` | Latar semua layar | jubah hitam |
+| `bg.surface1` | `#17161A` | Kartu, tile mati | — |
+| `bg.surface2` | `#221F26` | Kartu ditekan / terangkat, kartu fokus | — |
+| `line.subtle` | `#2E2A33` | Kontur 1 dp kartu, pemisah | — |
+| `text.primary` | `#F3EBDD` | Jam, judul, caption aktif | badan fluffy krem |
+| `text.secondary` | `#B8AD9B` | Tanggal, meta, label | — |
+| `text.tertiary` | `#7A7266` | Edge hint, baris caption lampau, disabled | — |
+| `accent.gold` | `#D9AE4F` | Fokus, badge Inbox, tombol utama, busur thinking, tile aktif | trim emas, emblem banteng |
+| `accent.gold.container` | `#3A2E14` | Isi tile/tombol emas yang lembut | — |
+| `accent.green` | `#43C98A` | Listening, indikator mic, status OK | mata hijau |
+| `accent.green.container` | `#10291C` | Isi kartu sukses | — |
+| `accent.red` | `#E2473D` | Hanya urgensi tinggi, error, konfirmasi | permata merah |
+| `accent.red.container` | `#3A1412` | Isi kartu mendesak | — |
+| `scrim` | `#000000` @ 60% | Di belakang kartu/konfirmasi | — |
+
+**Skala urgensi (kartu glance, Inbox, chip "perlu perhatian")** — pola warna-kartu Duolingo/Sunlitt
+
+| Tingkat | Isi kartu | Garis/ikon | Teks | Contoh |
+|---|---|---|---|---|
+| U0 Biasa | `#17161A` | `#B8AD9B` | `#F3EBDD` | Acara berikutnya, cuaca |
+| U1 Perhatian | `#33250D` | `#F2A93B` | `#F7E3BF` | Shift dalam 1 jam, pintu terbuka |
+| U2 Mendesak | `#3A1412` | `#E2473D` | `#F8D9D5` | Tagihan jatuh tempo hari ini, timer selesai |
+| Sukses | `#10291C` | `#43C98A` | `#D6F2E3` | Streak gym, perintah berhasil |
+
+Indikator privasi (K9): mic aktif = titik `#43C98A`; kamera aktif = titik `#F2A93B`. Keduanya selalu di pojok kiri-atas dan **tidak bisa disembunyikan** selama perangkat keras aktif.
+
+**Mode Malam & Jam Tenang** — hanya spektrum merah (tidak mengganggu adaptasi gelap mata, pola StandBy Night Mode yang dirujuk FEATURE-PROPOSAL)
+
+| Token | Hex | Pakai |
+|---|---|---|
+| `night.bg` | `#000000` | Latar |
+| `night.clock` | `#A3261C` | Angka jam |
+| `night.secondary` | `#5C1711` | Chip alarm, tanggal (bila ditampilkan) |
+| `night.avatar` | filter warna → luminans × 0,35, saluran hijau/biru × 0,15 | Gambar `sleep` diwarnai merah redup |
+| `night.alarmRamp` | dari `#A3261C` → palet tema utama | Saat alarm membangunkan |
+
+Kontras: `text.primary` di `bg.base` ±15:1; `text.secondary` ±8:1; `accent.gold` di `bg.base` ±8,9:1 — semua di atas AA. `night.clock` di hitam ±3,1:1, **sengaja rendah** (untuk mata yang sudah gelap; diimbangi ukuran 168 sp).
+
+### 2.6 Tipografi
+
+**Keluarga huruf:** **Inter** (lisensi SIL OFL 1.1) — satu keluarga untuk semua, dengan angka tabular (`tnum`) agar jam tidak "bergoyang" saat angka berganti. Bobot dipakai: Regular 400, Medium 500, SemiBold 600. Tanpa huruf tipis (Light/Thin): di LCD redup dari 2 m, goresan tipis menghilang — ini **sengaja menyimpang** dari jam tipis Pillow/TIDE yang dirancang untuk dilihat dekat.
+
+**Dasar keterbacaan.** Huruf 20/20 Snellen = 5 menit busur → tinggi 1,45 mm di 1 m, 2,9 mm di 2 m. Nyaman dibaca ≈ 3× ambang → **tinggi huruf kapital ≥ 4,4 mm (1 m) / ≥ 8,7 mm (2 m)**. Dengan 1 dp ≈ 0,173 mm dan tinggi kapital Inter ≈ 0,73 em:
+
+| Token | Ukuran | Bobot | Tinggi kapital | Jarak baca nyaman | Pakai |
+|---|---|---|---|---|---|
+| `clock.night` | 168 sp | Medium | ±21 mm | > 3 m | Jam Mode Malam |
+| `clock.home` | 104 sp | Medium | ±13 mm | ±2,5 m | Jam A (muat di rail 296 dp: "07:45" ≈ 2,8 em ≈ 290 dp) |
+| `clock.alarm` | 120 sp | Medium | ±15 mm | ±3 m | Overlay alarm |
+| `display` | 48 sp | SemiBold | ±6 mm | ±1,4 m | Hero C, angka tidur, timer |
+| `glance` | 32 sp | Medium | ±4 mm | ±1 m (sekilas: 1,5 m) | Glance line, label overlay |
+| `title` | 28 sp | SemiBold | ±3,5 mm | 0,8 m | Judul layar & kartu kecil |
+| `caption.live` | 36 sp | SemiBold | ±4,5 mm | ±1 m | Kalimat yang sedang diucapkan |
+| `body` | 22 sp | Regular | ±2,8 mm | ≤ 0,6 m | Isi kartu, daftar (dibaca saat mendekat) |
+| `meta` | 20 sp | Regular | ±2,5 mm | ≤ 0,6 m | Meta, tanggal, keterangan |
+| `label.caps` | 16 sp, kapital, spasi huruf +0,08 em | SemiBold | — | ≤ 0,6 m | Label kategori kartu (pola SCMP/WHOOP) |
+
+Aturan:
+- **Minimum di layar idle 20 sp.** Di bawah itu hanya untuk Pengaturan.
+- Jam: format **24 jam** default (konteks Jepang/Indonesia), spasi huruf −0,02 em, `tnum` wajib.
+- Satu baris glance maksimal ±18 karakter di 32 sp; lebih panjang → elipsis, detail lewat ketukan.
+- Skala teks sistem Android (font scale) **diabaikan** untuk jam dan glance (sudah besar), dihormati untuk body/meta.
+
+### 2.7 Komponen
+
+| Komponen | Spesifikasi | Pola asal |
+|---|---|---|
+| **Kartu glance** | Radius 28 dp · padding 20/16 dp · tinggi 88 dp (1 baris + meta) atau 104 dp (dengan progress) · isi sesuai urgensi · tanpa bayangan, kontur 1 dp `line.subtle` · ikon 28 dp | Live Activity (Strava, Tiimo, Jomo) |
+| **Kartu konten** | Radius 28 dp · padding 24 dp · garis urgensi kiri 6 dp (Inbox) atau atas 4 dp (konfirmasi) · `bg.surface1`, fokus `bg.surface2` | Particle, Bevel |
+| **Chip** | Tinggi 44 dp · radius penuh (pil) · padding 16 dp · ikon 20 dp + teks 20–22 sp · isi `bg.surface1` atau container urgensi | Pillow (chip alarm), Bevel, IKEA (skenario) |
+| **Tile rumah** | 160×120 dp · radius 24 dp · ikon 32 dp kiri-atas · nama 22 sp + status 18 sp · aktif = `accent.gold.container` + ikon `accent.gold`; mati = `bg.surface1`; offline = `bg.surface1` 50% + ⚠ amber | Google Home, SmartThings |
+| **Tombol besar** | Tinggi 64 dp (dekat) / 80 dp (alarm, Alat) · radius penuh · utama = isi `accent.gold`, teks `#1A1408` 22 sp SemiBold · sekunder = kontur 1,5 dp `text.secondary`, teks krem · **target sentuh minimum 64×64 dp** (lebih besar dari 48 dp standar, karena diketuk tanpa melihat dekat) | Pillow, TIDE |
+| **Tombol tahan-untuk-konfirmasi** | Lingkaran 88 dp · cincin progres 4 dp `accent.gold` terisi selama 1,5 dtk · getar ringan di akhir · lepas sebelum penuh = batal | Pillow "Press and hold to stop" |
+| **Glance line (isi)** | `[ikon] teks utama` 32 sp + `meta` 20 sp + progress opsional 6 dp radius penuh | Jomo, Sunlitt |
+| **Indikator state** | Titik 10 dp + label 16 sp di bar status: hijau = mendengar, emas = memproses, amber = offline/kamera, merah = error. **Indikator mic selalu tampil saat mic menyala** | Tolan (pil mic), K9 |
+| **Edge hint** | Chevron 20 dp + label 16 sp, opasitas 40%; badge = lingkaran 20 dp `accent.gold`, angka 14 sp gelap | Tolan |
+| **Strip listening** | Lebar penuh, tinggi 8→24 dp mengikuti volume, gradien `accent.green` 0%→60%→0% horizontal | Tolan, Google |
+| **Busur thinking** | Busur 90°, tebal 4 dp, `accent.gold`, berputar mengelilingi bounding box kepala | Finch |
+
+**Elevasi:** tidak ada bayangan (bayangan tidak terlihat di latar gelap dan memboroskan render). Lapisan dibedakan dengan **tangga warna permukaan** (`base` → `surface1` → `surface2`) + `scrim` untuk overlay. Satu-satunya "bayangan" = elips lembut di bawah kaki avatar (digambar kode, `#000000` 40%, blur statis).
+
+**Radius:** 28 kartu · 24 tile · penuh untuk chip & tombol · 16 untuk sampul album.
+
+### 2.8 Motion
+
+**Anggaran frame (wajib, menjawab risiko panas PRD §9)**
+
+| Mode | Batas FPS | Yang boleh bergerak |
+|---|---|---|
+| Idle siang (A) | **≤ 15 fps** untuk animasi terus-menerus | Napas avatar, kedip, glance progress (1×/menit) |
+| Transisi & overlay | ≤ 60 fps, **maks 600 ms**, lalu kembali ke 15 fps | Geser layar, masuk/keluar overlay, pergantian pose |
+| Listening | ≤ 30 fps | Strip volume |
+| Mode Malam / Jam Tenang | **0 fps terus-menerus** | Ganti menit (1×/menit), pixel shift (1×/3 menit), sentuh-untuk-lihat |
+| Layar mati / screensaver sistem | 0 | Tidak ada; semua animator dihentikan |
+
+**Perilaku avatar**
+
+| Perilaku | Cara | Durasi / frekuensi |
+|---|---|---|
+| Napas | Skala-Y 1,000 ↔ 1,012 dari titik tambat kaki, sinus | Siklus 4 dtk |
+| Kedip | Tukar `*_base` → `*_blink` → `*_base` | Tertutup 120 ms, jeda acak 3–7 dtk, 10% kemungkinan kedip ganda |
+| Melirik/variasi | Tukar ke pose variasi (P2) | Tiap 20–40 dtk acak |
+| Menguap / meregang | Pose P2, 1,5 dtk | Tiap 10–20 menit tanpa interaksi |
+| Tertidur | Crossfade ke `sleep` | Setelah 15 menit tanpa interaksi (atur di F) |
+| Bicara | Tukar `speak_open`/`speak_closed` selama audio TTS berbunyi | 6–8 tukar/detik, acak ±30 ms agar tidak mekanis; berhenti tepat saat audio selesai |
+| Pergantian state | Crossfade 180 ms + "loncat" kecil translasi-Y −8 dp → 0 | 180–240 ms |
+| Reaksi (charging, dibalik, disentuh) | Pose reaksi 1,2 dtk + goyang/rotasi kode | Cooldown 30 dtk agar tidak spam |
+
+**Transisi layar & overlay**
+
+| Gerak | Durasi | Easing |
+|---|---|---|
+| Geser antar layar (A↔B/C/D/E) | 280 ms | Decelerate `cubic-bezier(0, 0, 0, 1)` |
+| Overlay masuk | 200 ms (fade + naik 16 dp) | Standard `cubic-bezier(0.2, 0, 0, 1)` |
+| Overlay keluar | 160 ms | Accelerate `cubic-bezier(0.3, 0, 1, 1)` |
+| Siang → Mode Malam | 3 dtk fade warna + kecerahan | Linear |
+| Alarm membangunkan | Kecerahan naik 10 dtk | Linear |
+
+**Anti burn-in & peredupan** (panel LCD: risiko retensi lebih kecil dari OLED tapi bukan nol; masalah utama adalah silau & panas)
+- **Pixel shift:** seluruh lapisan konten bergeser ±6 dp mengikuti pola 3×3 (9 posisi) **tiap 3 menit**, termasuk jam dan avatar. Di Mode Malam juga.
+- **Peredupan bertahap:** 5 menit tanpa interaksi → kecerahan turun ke 40% dari nilai siang; sentuhan/suara → kembali dalam 400 ms.
+- **Kecerahan acuan:** siang maks 60%, malam 10% (Hatch); di bawah batas minimum sistem pakai lapisan hitam perangkat lunak 0–50% (tanpa root).
+- Tidak ada elemen putih/terang yang statis berjam-jam; kartu glance memakai warna permukaan, bukan terang.
+
+**Batas gerak Mode Malam / Jam Tenang**
+- Nol animasi berulang; avatar statis pose `sleep`.
+- Nol suara dan nol overlay proaktif (K6/V1-8). **Pengecualian tunggal: alarm & timer yang disetel pemilik.**
+- Sentuhan membangunkan ke "redup" (bukan terang penuh) selama 10 dtk.
+
+### 2.9 Tema & nama custom (V1-7)
+
+- v1 = **satu tema** ("Black Bulls") + Mode Malam. Tidak ada tema terang (menjawab PRD §10 no. 5: satu tema cukup untuk v1; layar kamar 24/7 tidak butuh mode terang).
+- Yang bisa diubah di F: nama panggilan (default "Asta", tampil di caption & kartu), warna aksen (emas default; alternatif hijau/merah — tetap dari palet karakter), format jam 12/24.
+
+### 2.10 Varian & keputusan untuk ditinjau operator
+
+1. **Varian A-tengah** (bila pemilik ingin avatar persis di tengah): avatar di kolom 4–9 (±260 dp tinggi), jam 64 sp di pojok kiri-atas, glance sebagai pil di tengah-bawah. Konsekuensi: jam tidak lagi terbaca dari 2 m. Rekomendasi saya tetap **stage kiri + rail kanan**.
+2. **Rentang Jam Tenang** masih terbuka (PRD §10 no. 3) — design system siap untuk jadwal manual maupun dinamis.
+3. Opsi **"jam mati saat malam"** default **mati** (jam tetap tampil merah redup) — bisa dibalik di F.
 
 ---
 
-## 3. DAFTAR KEBUTUHAN ASET VISUAL
+## 3. Daftar kebutuhan aset visual
 
-### 3.1 Aturan umum untuk operator (berlaku untuk semua aset karakter)
+**Pembuat:** operator (Asta) — K3. Claude tidak membuat gambar. Tidak ada aset sementara sebelum daftar ini disetujui (PRD §7).
 
-**Acuan tunggal:** character sheet yang disetujui pemilik 24 Nov 2026 (K4) — Asta versi **fluffy**: rambut **spiky abu-abu**, mata **hijau**, **headband hitam dengan permata merah dan emblem banteng emas**, **jubah hitam Black Bulls bertrim emas**, badan **fluffy krem**. Jangan menambah properti di luar sheet (senjata, buku sihir, aksesori baru) tanpa persetujuan pemilik.
+### 3.1 Acuan karakter (character sheet K4, 24 Nov 2026)
 
-**Kanvas & komposisi (konsistensi antar-gambar adalah syarat lulus):**
-- Kanvas **persegi 1:1**, master **2048 × 2048 px**, latar **transparan**. Ekspor pakai: **840 × 840 px** (= panggung 300 dp × 2,75 + sisa).
-- Kamera: setinggi mata, **tampak depan ¾ menghadap kiri-penonton** sedikit (sama di semua pose kecuali ditulis lain).
-- Skala: tinggi karakter (ujung rambut sampai dasar badan) **± 78% tinggi kanvas**; dasar badan di **92%** dari atas; pusat badan di tengah horizontal. Pose yang meloncat/meregang boleh keluar dari 78% tetapi dasar tetap di garis yang sama.
-- Pencahayaan: cahaya utama lembut dari kiri-atas, rim light tipis hangat; **tanpa bayangan lantai** (dibuat terprogram), tanpa latar, tanpa teks, tanpa ikon UI yang "dipanggang" ke gambar.
-- **Pasangan pertukaran** (mis. `idle_base` ↔ `idle_blink`, bentuk mulut) **harus identik piksel di luar bagian yang berubah** — buat dengan mengedit gambar dasar (inpainting mata/mulut), bukan generate ulang dari nol.
-- **Jangan di-mirror otomatis** untuk varian kiri/kanan: emblem banteng, permata, dan trim jubah akan terbalik. Varian kiri dan kanan dibuat terpisah.
-- Siluet harus tetap terbaca saat dikecilkan ke 120 dp dan saat diwarnai monokrom merah (Mode Malam) — rambut spiky adalah penanda siluet utama.
-- Penamaan file: `asta_<state>_<varian>[_<nomor-frame>].png` (huruf kecil, garis bawah). Master PNG disimpan; konversi ke WebP dilakukan saat masuk repo.
+Asta versi **fluffy/chibi**: rambut **spiky abu-abu**, mata **hijau**, **headband hitam** dengan **permata merah** dan **emblem banteng emas**, **jubah hitam Black Bulls bertrim emas**, badan fluffy **krem**. Proporsi chibi (kepala ±40% tinggi tubuh). Character sheet adalah acuan tunggal; perubahan desain karakter butuh persetujuan pemilik.
 
-**Format:**
-- **PNG statis** = satu pose. **Pasangan tukar** = 2–4 PNG identik kecuali satu bagian. **Rangkaian frame** = PNG bernomor `_01…_NN` pada kanvas & registrasi sama, 8–12 fps.
-- Strategi realistis: **v1 mengandalkan pose statis + pasangan tukar + gerak terprogram**. Rangkaian frame penuh hanya untuk reaksi pendek. Ini mengikuti batas memori (§4) dan sulitnya menjaga konsistensi frame hasil generate.
+Warna acuan untuk konsistensi antar-gambar (sampel dari palet UI agar karakter dan UI menyatu — sesuaikan bila character sheet berbeda, lalu kunci):
 
-**Prioritas:** **P1** = wajib sebelum v1 bisa diuji · **P2** = v1 lengkap · **P3** = v2 / opsional.
+| Bagian | Hex acuan |
+|---|---|
+| Badan fluffy | `#EFE3CC` (bayangan `#CDBB9A`) |
+| Rambut | `#9EA2A9` (bayangan `#6E727A`) |
+| Mata | `#43C98A` |
+| Headband & jubah | `#141316` |
+| Trim jubah & emblem banteng | `#D9AE4F` |
+| Permata | `#E2473D` |
 
-### 3.2 Aset karakter
+> Catatan: desain kostum merujuk karya berhak cipta pihak lain. Aman untuk gadget pribadi (PRD non-goal: tidak ada distribusi publik); **jangan** dipublikasikan di repo publik/rilis tanpa keputusan pemilik.
 
-| ID | Nama aset | Dipakai di | State / konteks | Rasio & ukuran acuan | Arah visual (pose · ekspresi · komposisi) | Format | Prio |
+### 3.2 Aturan konsistensi antar-gambar (wajib untuk semua aset karakter)
+
+1. **Kanvas tunggal:** 1200 × 1200 px, PNG RGBA, **latar transparan**, sRGB.
+2. **Registrasi (titik tambat):** titik tengah antara kedua kaki di **x = 600, y = 1120**. Puncak rambut tertinggi ≤ y = 120. Lebar tubuh (tanpa tangan terentang) ±520 px. Semua pose memakai skala karakter yang sama — kepala ±470 px lebar di semua gambar.
+3. **Arah cahaya sama:** cahaya lembut dari kiri-atas; tanpa cahaya latar/rim yang berubah-ubah.
+4. **Gaya garis sama:** tebal kontur dan tingkat bulu (fluffiness) identik dengan `asta_idle_base`.
+5. **Pasangan tukar dibuat dengan MENGEDIT gambar dasar** (inpainting hanya area mata/mulut), **bukan** generate ulang. Di luar area edit, piksel harus identik. Cek: tumpuk dua gambar dengan mode *difference* — di luar area mata/mulut harus hitam total.
+6. **Pose baru (state berbeda) dibuat dari `asta_idle_base` sebagai referensi gambar**, dengan titik tambat yang sama, lalu blink/mulutnya dibuat dengan edit seperti aturan 5.
+7. **Tanpa elemen di dalam gambar:** tidak ada teks, "Zz", tanda seru, kilat, keringat lepas, bayangan tanah, latar, atau efek cahaya — semuanya digambar kode atau ikon supaya bisa diwarnai Mode Malam dan dianimasikan terpisah. (Tetesan keringat yang menempel di wajah untuk `error` boleh.)
+8. **Penamaan:** `asta_<state>_<varian>.png` huruf kecil, contoh `asta_idle_base.png`, `asta_idle_blink.png`.
+9. **Cek terakhir sebelum masuk repo:** tumpuk semua gambar di satu kanvas 50% opasitas — kaki harus jatuh di titik yang sama, kepala tidak "melompat" ukuran.
+
+### 3.3 Aset karakter
+
+Format: **Statis** = satu PNG · **Pasangan** = dua PNG tukar (dasar + edit) · semua di kanvas 3.2. Prioritas: **P1** wajib untuk uji v1 · **P2** masih v1 (reaksi V1-5 & variasi idle V1-2) atau dibutuhkan perintah v2 · **P3** masa depan.
+
+| # | Nama berkas | Dipakai di | State / konteks | Arah visual (pose · ekspresi · komposisi) | Format | Prio |
+|---|---|---|---|---|---|---|
+| C1 | `asta_idle_base` | A, kartu, Pengaturan (pratinjau) | idle | **Gambar induk.** Berdiri santai menghadap 3/4 kanan-penonton, kedua tangan di samping/setengah di saku jubah, jubah menjuntai, senyum kecil percaya diri, mata hijau terbuka penuh menatap penonton. Seluruh tubuh di kanvas. | Pasangan (dengan C2) | P1 |
+| C2 | `asta_idle_blink` | A | idle — kedip | Edit C1: mata tertutup (garis lengkung ke bawah), sisanya identik. | Pasangan | P1 |
+| C3 | `asta_listen_base` | Overlay Listening | listening | Condong sedikit ke depan, satu tangan di belakang telinga, alis terangkat penasaran, mata lebih lebar, mulut tertutup, rambut spiky sedikit lebih "berdiri". | Pasangan | P1 |
+| C4 | `asta_listen_blink` | Overlay Listening | listening — kedip | Edit C3: mata tertutup. | Pasangan | P1 |
+| C5 | `asta_think_base` | Overlay Thinking | thinking | Tangan di dagu, mata melirik ke kanan-atas, mulut sedikit miring, kepala miring 5–8°. Ruang kosong di atas kepala untuk busur thinking (jangan ada rambut menempel tepi atas kanvas). | Pasangan | P1 |
+| C6 | `asta_think_blink` | Overlay Thinking | thinking — kedip | Edit C5: mata tertutup. | Pasangan | P1 |
+| C7 | `asta_speak_closed` | Overlay Speaking | speaking — mulut tutup | Pose terbuka dan antusias: satu tangan terangkat setinggi dada seperti menjelaskan, senyum lebar mulut tertutup, mata cerah. | Pasangan (dengan C8) | P1 |
+| C8 | `asta_speak_open` | Overlay Speaking | speaking — mulut buka | Edit C7: mulut terbuka (bentuk "a" sedang), sisanya identik. | Pasangan | P1 |
+| C9 | `asta_sleep` | A (tertidur), A′ Mode Malam | sleep | Duduk meringkuk, jubah dibungkus seperti selimut, kepala menunduk ke samping, mata tertutup tenang, mulut kecil terbuka sedikit. Siluet harus tetap terbaca saat diperkecil ke 120 dp dan diwarnai merah redup → hindari detail halus penentu bentuk. | Statis | P1 |
+| C10 | `asta_error_base` | Overlay Error | error | Menggaruk kepala, satu mata sedikit menyipit, mulut bergelombang bingung, satu tetes keringat menempel di pelipis. | Pasangan | P1 |
+| C11 | `asta_error_blink` | Overlay Error | error — kedip | Edit C10: mata tertutup. | Pasangan | P1 |
+| C12 | `asta_boot` | Saat app mulai / tersambung ulang | boot | Meregangkan kedua tangan ke atas, satu mata terbuka satu tertutup (baru bangun), mulut menguap kecil. | Statis | P1 |
+| C13 | `asta_react_charge` | Reaksi kabel dicolok | reaksi charging | Melompat kaget: kaki sedikit terangkat (titik tambat tetap di y 1120 untuk posisi kaki normal; lompatan dibuat kode), rambut lebih runcing, mata membulat, mulut "O". | Statis | P2 |
+| C14 | `asta_react_flip` | Reaksi HP dibalik/digoyang | reaksi dibalik | Pusing: mata spiral (tetap hijau), lidah sedikit keluar, tubuh miring 15°, tangan terentang menjaga keseimbangan. Digambar tegak — rotasi dilakukan kode. | Statis | P2 |
+| C15 | `asta_react_touch` | Reaksi disentuh | reaksi sentuhan | Menoleh ke penonton, mata tertutup bahagia (^ ^), satu tangan melambai, pipi sedikit merona. | Statis | P2 |
+| C16 | `asta_idle_look` | A | variasi idle | Edit C1: hanya pupil melirik ke kiri (kode bisa membalik horizontal untuk lirik kanan **hanya bila** emblem/headband simetris — bila tidak, buat C16b `look_right`). | Statis (edit C1) | P2 |
+| C17 | `asta_idle_yawn` | A | variasi idle | Satu tangan menutup mulut menguap, mata menyipit berair. | Statis | P2 |
+| C18 | `asta_offline` | Overlay Offline | offline | Duduk tenang memeluk lutut, menatap ke atas, ekspresi sabar (bukan sedih). | Statis | P2 |
+| C19 | `asta_alarm` | Overlay Alarm/Timer | alarm | Berdiri tegap, kedua tangan membentuk corong di mulut seperti berteriak semangat, mata menyala, mulut terbuka lebar. | Pasangan (mulut tutup/buka) | P2 |
+| C20 | `asta_mood_proud` | Perintah `mood` (K7) | bangga | Tangan bersedekap, dagu terangkat, senyum lebar percaya diri. | Statis | P2 |
+| C21 | `asta_mood_worried` | Perintah `mood` | khawatir | Alis menurun ke tengah, kedua tangan menggenggam ujung jubah, mulut kecil miring. | Statis | P2 |
+| C22 | `asta_mood_happy` | Perintah `mood` | senang | Melompat kecil dengan kepalan tangan ke atas, mata tertutup bahagia. | Statis | P2 |
+| C23 | `asta_peek` | A″ Frame, kartu glance (maskot di tepi) | mengintip | **Kanvas khusus 600 × 600 px**, hanya kepala + dua tangan muncul dari tepi kanan kanvas (tubuh terpotong di x = 600), mata menatap ke kiri. | Statis | P3 |
+| C24 | `asta_confirm` | Overlay Konfirmasi (F-3) | serius | Berdiri tegak menghadap depan, tangan terulur telapak ke atas seperti meminta izin, ekspresi serius tapi ramah. | Statis | P3 |
+
+**Ringkasan P1:** C1–C12 = **12 PNG** (6 pasangan untuk idle/listen/think/speak/error + sleep + boot). Ini cukup untuk kriteria PRD v1 (≥ 3 state, transisi mulus) dan seluruh overlay v1.
+
+### 3.4 Aset non-karakter
+
+| # | Nama | Dipakai di | Ukuran / rasio | Arah visual | Format | Sumber | Prio |
 |---|---|---|---|---|---|---|---|
-| C-00 | `asta_ref_front` | Tidak dikirim di app; acuan konsistensi untuk semua aset lain | — | 1:1, 2048² | Pose netral berdiri tegak, tangan di sisi, wajah tersenyum tipis, semua atribut K4 terlihat jelas (headband+permata+emblem menghadap depan, trim jubah). "Model master" yang diedit untuk pose lain. | PNG statis | P1 |
-| I-01 | `asta_idle_base` | A (Avatar Home) | idle | 1:1, master 2048², pakai 840² | Duduk/berdiri santai di dalam jubah, tangan rileks, senyum kecil percaya diri, mata hijau terbuka menatap penonton. Pose "default" paling sering dilihat — paling penting. | PNG statis | P1 |
-| I-02 | `asta_idle_blink_half` | A | idle — kedip | sama dengan I-01 | **Identik I-01**, kelopak mata setengah tertutup. | Pasangan tukar | P1 |
-| I-03 | `asta_idle_blink_closed` | A | idle — kedip | sama | **Identik I-01**, mata tertutup (garis lengkung lembut). | Pasangan tukar | P1 |
-| I-04 | `asta_idle_look_left` | A | idle — melirik | sama | Identik I-01, **hanya mata** melirik ke kiri penonton, alis sedikit terangkat penasaran. | Pasangan tukar | P2 |
-| I-05 | `asta_idle_look_right` | A | idle — melirik | sama | Identik I-01, mata melirik ke kanan penonton (dibuat terpisah, bukan mirror). | Pasangan tukar | P2 |
-| I-06 | `asta_idle_yawn` | A, wind-down | idle — menguap | sama | Mulut terbuka lebar menguap, mata menyipit berair, satu tangan menutup mulut, badan sedikit melengkung ke belakang. | PNG statis | P2 |
-| I-07 | `asta_idle_stretch` | A | idle — meregang | sama | Kedua lengan terangkat ke atas meregang, mata tertutup puas, jubah tersibak sedikit. Dasar badan tetap di garis 92%. | PNG statis | P2 |
-| I-08 | `asta_idle_drowsy` | A (sebelum tidur), transisi ke A′ | idle → sleep | sama | Kelopak berat setengah tertutup, kepala sedikit miring/terkulai, senyum mengantuk. | PNG statis | P2 |
-| L-01 | `asta_listening_base` | Overlay listening | listening | sama | Badan condong ke depan, satu tangan didekatkan ke telinga, mata hijau terbuka lebar penuh perhatian, mulut tertutup sedikit terbuka. | PNG statis | P1 |
-| L-02 | `asta_listening_blink` | Overlay listening | listening — kedip | sama | **Identik L-01**, mata tertutup. | Pasangan tukar | P2 |
-| L-03 | `asta_listening_nod` | Overlay listening (akhir ucapan diterima) | listening → thinking | sama | Identik L-01 tetapi kepala sedikit menunduk mengangguk, mata menyipit senang "oke!". | Pasangan tukar | P3 |
-| T-01 | `asta_thinking_base` | Overlay thinking | thinking | sama | Tangan di dagu, mata melirik ke kiri-atas, alis berkerut konsentrasi, bibir mengerucut kecil. | PNG statis | P1 |
-| T-02 | `asta_thinking_alt` | Overlay thinking (bergantian tiap ± 1,5 dtk) | thinking | sama | Identik T-01, mata melirik ke kanan-atas. | Pasangan tukar | P2 |
-| T-03 | `asta_thinking_working` | Thinking > 8 dtk ("aku kerjakan dulu") | thinking lama | sama | Mengepalkan tangan bersemangat, senyum yakin, seperti hendak berlari mengerjakan tugas. | PNG statis | P3 |
-| S-01 | `asta_speaking_closed` | Overlay speaking | speaking — mulut tertutup | sama | Pose bicara ramah: satu tangan terbuka menjelaskan, wajah ceria, mata terbuka, **mulut tertutup**. Dasar untuk S-02…S-04. | PNG statis | P1 |
-| S-02 | `asta_speaking_mid` | Overlay speaking | speaking — mulut setengah | sama | **Identik S-01**, mulut setengah terbuka. | Pasangan tukar | P1 |
-| S-03 | `asta_speaking_open` | Overlay speaking | speaking — mulut terbuka | sama | **Identik S-01**, mulut terbuka lebar (vokal "a"). | Pasangan tukar | P1 |
-| S-04 | `asta_speaking_round` | Overlay speaking | speaking — mulut bulat | sama | **Identik S-01**, mulut bulat (vokal "o/u"). | Pasangan tukar | P2 |
-| S-05 | `asta_speaking_gesture` (+ varian mulut `_mid`, `_open`) | Overlay speaking (kalimat panjang, bergantian dengan S-01) | speaking | sama | Kedua tangan bergerak menjelaskan dengan semangat, alis terangkat. Set 3 gambar: tertutup / setengah / terbuka. | Pasangan tukar ×3 | P3 |
-| E-01 | `asta_error_base` | Overlay error | error | sama | Menggaruk kepala bingung, tetes keringat kecil di samping kepala, alis miring, senyum canggung. Tidak menakutkan. | PNG statis | P1 |
-| E-02 | `asta_offline` | Chip offline / mode mandiri | offline | sama | Duduk bersila dengan sabar, tangan di lutut, senyum tenang "aku tetap di sini". | PNG statis | P2 |
-| Z-01 | `asta_sleep_a` | A′, Jam Tenang | sleep — tarik napas | sama | Meringkuk tidur berselimut jubah, mata tertutup, mulut kecil terbuka, headband tetap terpakai. Siluet kompak dan sederhana (dipakai juga kecil 120 dp). | PNG statis | P1 |
-| Z-02 | `asta_sleep_b` | A′ (siang/sore saja — malam statis) | sleep — buang napas | sama | **Identik Z-01**, badan sedikit lebih rendah/rata (napas keluar). | Pasangan tukar | P3 |
-| B-01 | `asta_boot_peek` | Boot (app baru dibuka / setelah restart) | boot 1/3 | sama | Hanya rambut spiky dan mata yang mengintip dari **tepi bawah** kanvas (badan di luar bingkai). | PNG statis | P1 |
-| B-02 | `asta_boot_jump` | Boot | boot 2/3 | sama | Melompat di udara, kedua lengan terangkat, jubah berkibar ke atas, ekspresi semangat. | PNG statis | P1 |
-| B-03 | `asta_boot_wave` | Boot | boot 3/3 → idle | sama | Mendarat, melambai dengan satu tangan, senyum lebar. Dasar badan di garis 92%. | PNG statis | P1 |
-| R-01 | `asta_react_charge_shock` | Reaksi: kabel dicolok | kaget | sama | Tersentak kaget: rambut lebih berdiri, mata membelalak, bahu naik, dua tangan terangkat kecil. | PNG statis | P1 |
-| R-02 | `asta_react_charge_happy` | Reaksi: setelah R-01 | lega/senang | sama | Nyengir lega, jempol ke atas, mata menyipit senang. | PNG statis | P2 |
-| R-03 | `asta_react_tumble_ball` | Reaksi: HP dibalik/digoyang | jungkir balik | sama | Badan meringkuk menjadi **bola bulu** (jubah membungkus, rambut spiky mencuat) — bentuk hampir bulat supaya bisa **diputar terprogram 360°** tanpa terlihat aneh. Mata tertutup rapat. | PNG statis | P1 |
-| R-04 | `asta_react_dizzy` | Reaksi: setelah R-03 | pusing | sama | Duduk terhuyung, mata berputar spiral, lidah sedikit keluar, rambut acak-acakan. | PNG statis | P1 |
-| R-05 | `asta_react_tumble_seq_01…08` | Reaksi: alternatif R-03 bila operator sanggup | jungkir balik penuh | sama, 8 frame | Salto ke depan dalam 8 langkah 45°, registrasi pusat badan tetap di tengah kanvas. | Rangkaian frame | P3 |
-| R-06 | `asta_react_touch_giggle` | Reaksi: avatar disentuh sekali | senang disentuh | sama | Mata menyipit bahagia, pipi merona, bahu terangkat geli. | PNG statis | P1 |
-| R-07 | `asta_react_touch_look_left` | Reaksi: sentuhan di sisi kiri avatar | menengok | sama | Kepala & mata menoleh ke kiri penonton, ekspresi "hm?". | PNG statis | P2 |
-| R-08 | `asta_react_touch_look_right` | Reaksi: sentuhan di sisi kanan avatar | menengok | sama | Seperti R-07 ke kanan (dibuat terpisah). | PNG statis | P2 |
-| R-09 | `asta_react_poke_pout` | Reaksi: disentuh berulang (≥ 5× dalam 5 dtk) | kesal lucu | sama | Pipi menggembung cemberut, tangan bersilang, mata melirik sinis. | PNG statis | P3 |
-| P-01 | `asta_portrait` | Header Pengaturan (F), kartu "dari Asta" di Inbox | — | 1:1, master 1024², pakai 256² | Potret **dada ke atas** dari I-01, kepala memenuhi ± 70% kanvas, latar transparan. | PNG statis | P2 |
-| P-02 | `asta_alarm` | Overlay alarm/timer | alarm | 1:1, 840² | Melompat sambil berteriak semangat, kedua tangan membentuk corong di mulut, rambut berdiri. | PNG statis | P2 |
-| P-03 | `asta_notify` | Kartu proaktif baru (badge Inbox muncul) | pemberitahuan | 1:1, 840² | Mengangkat amplop polos (tanpa tulisan) di atas kepala, senyum "ada kabar!". | PNG statis | P3 |
-| P-04 | `asta_peek_edge` | Frame (A″) — mengintip | frame | **2:1, 1680 × 840** | Setengah badan muncul dari **tepi kanan** bingkai, satu tangan berpegangan ke tepi, melambai kecil. | PNG statis | P3 |
-| P-05 | `asta_guest_shh` | Chip/kartu Mode Tamu (K9) | mode tamu | 1:1, 840² | Jari telunjuk di bibir "sst", mengedip satu mata. | PNG statis | P3 |
-| P-06 | `asta_confirm_ask` | Overlay konfirmasi (K10) | minta izin | 1:1, 840² | Berdiri tegak sopan, kedua tangan terbuka ke depan seolah menyerahkan keputusan, ekspresi serius tapi ramah. | PNG statis | P3 |
-| M-01…M-05 | `asta_mood_proud`, `_worried`, `_excited`, `_tired`, `_sad` | Perintah `mood` (K7, v2); F-5 | mood | 1:1, 840² | Bangga (kepalan tangan, dada membusung) · khawatir (alis turun, tangan saling menggenggam) · semangat (melompat kecil, mata berbinar) · capek (bahu turun, mata sayu) · sedih (mata berkaca-kaca, menunduk). Semua turunan I-01 — ekspresi & tangan saja yang berubah. | PNG statis | P3 |
+| N1 | Ikon launcher (adaptive) — `ic_launcher_foreground` | Launcher Android | 432 × 432 px (108 dp @xxxhdpi); isi penting di lingkaran aman 66 dp (264 px) | Kepala Asta close-up (crop dari C1, headband & emblem terlihat jelas), menatap penonton | PNG transparan | **Operator** (edit dari C1) | P1 |
+| N2 | `ic_launcher_background` | Launcher | 108 dp | Warna polos `#0C0B0D` dengan cincin tipis `#D9AE4F` | Vektor (warna saja, kode) | Kode | P1 |
+| N3 | `ic_launcher_monochrome` | Ikon bertema Android 13+ | 432 × 432 px | Siluet satu warna kepala + rambut spiky (tanpa detail wajah) | PNG/vektor 1 warna | Operator | P2 |
+| N4 | Font Inter (Regular, Medium, SemiBold) | Semua teks | — | — | TTF | **Unduh resmi** (SIL OFL 1.1) | P1 |
+| N5 | Set ikon UI | Semua layar | 20/24/28/32/48 dp | Gaya **Rounded**, bobot 400, isi (fill) hanya untuk keadaan aktif | VectorDrawable | **Material Symbols Rounded** (Apache 2.0) | P1 |
+| N6 | Emblem banteng emas (berdiri sendiri) | Kartu konfirmasi, layar boot, watermark Pengaturan | 512 × 512 px, 1:1 | Emblem dari headband, datar, emas `#D9AE4F` tanpa latar | PNG transparan | Operator | P3 |
+| N7 | Foto Frame | A″ | 16:9, ≥ 1920 px | Foto milik pemilik | JPG | Pemilik | P3 (v2) |
 
-**Ringkasan jumlah:** P1 = 18 gambar (cukup untuk v1 bisa diuji: idle + kedip, listening, thinking, speaking 3 mulut, error, sleep, boot 3, reaksi charging/dibalik/sentuh). P2 = 14. P3 = 24.
+**Ikon UI: kenapa diambil dari set berlisensi terbuka, bukan digenerate.**
+- **Konsistensi:** ±35 ikon harus satu bobot garis, satu grid, satu radius sudut. Generator gambar tidak menjaga ini antar-ikon; set jadi sudah dirancang konsisten.
+- **Teknis:** Material Symbols tersedia sebagai SVG → diimpor langsung sebagai **VectorDrawable** (Android Studio "Vector Asset"), tajam di semua ukuran, bisa diwarnai kode (penting untuk Mode Malam merah), ukurannya kecil di APK.
+- **Gaya:** varian *Rounded* cocok dengan karakter fluffy dan radius kartu besar.
+- **Lisensi:** Apache 2.0 — bebas dipakai, cukup cantumkan atribusi di "Tentang". Alternatif setara: Lucide (ISC).
+- Yang **digenerate operator** hanya hal yang memang unik untuk Asta: karakter, ikon launcher, emblem.
 
-### 3.3 Aset non-karakter
-
-| ID | Nama aset | Dipakai di | Konteks | Rasio & ukuran acuan | Arah visual | Format | Prio |
-|---|---|---|---|---|---|---|---|
-| N-01 | `ic_launcher_foreground` | Ikon launcher | — | 1:1, 432 × 432 px (zona aman lingkaran 264 px di tengah) | Kepala Asta (rambut spiky + headband + permata) dari P-01, disederhanakan, kontur tegas. | PNG transparan (atau vektor bila operator bisa) | P2 |
-| N-02 | `ic_launcher_background` | Ikon launcher | — | 1:1, 432² | Latar `#0A0A0C` polos + cincin tipis `gold-500` — **tidak perlu digenerate**, cukup warna (dibuat di kode). | Warna/vektor | P2 |
-| N-03 | `ic_launcher_monochrome` | Ikon bertema Android 13+ | — | 1:1, 432² | Siluet kepala Asta satu warna (putih di transparan). | PNG/vektor 1 warna | P3 |
-| N-04 | `ic_notification` | Notifikasi foreground service | — | 24 dp vektor | Siluet rambut spiky / monogram "A" putih polos, tanpa detail. | Vektor | P2 |
-| N-05 | Set ikon UI (± 45 ikon): glance (kalender, kuliah, shift, timer, alarm, tagihan, cuaca), status (mic aktif, mic mati, kamera aktif, offline, Wi-Fi lemah, Jam Tenang/bulan, Mode Tamu, amplop Inbox, suhu panas), urgensi (info, sukses, perhatian, kritis), rumah (lampu, AC/suhu, pintu, kunci, colokan, sensor), media (play, pause, next, prev, volume), alat (quick actions, lens, catatan, timer, rumah), pengaturan (roda, palet, speaker, perisai, hati/kesehatan, info) | Seluruh UI | — | Grid 24 dp, garis 2 dp membulat | **Usulan: tidak digenerate** — ambil dari **Material Symbols Rounded** (Apache-2.0) supaya konsisten dan tajam. Perlu persetujuan operator karena itu sumber luar (bukan karangan). | Vektor | P1 (status & glance), P2 (sisanya) |
-| N-06 | Latar Frame — **foto pribadi pemilik** | A″ | frame | 2,08:1, 2246 × 1080 px (crop *cover*) | Foto milik pemilik dari galeri/arsip, **bukan generate**. Hindari foto berisi data pribadi bila Mode Tamu aktif. | JPEG/WebP | P3 |
-| N-07 | `frame_art_01…05` | A″ bila tidak ada foto | frame | 2,08:1, 2246 × 1080 px | Ilustrasi landscape gelap & tenang dengan Asta kecil di dalamnya: (1) Asta tidur di atap dengan langit malam kota Jepang, (2) Asta belajar di meja dengan buku & lampu meja, (3) Asta angkat beban kecil di gym, (4) Asta memandangi hujan dari jendela, (5) Asta menikmati musik dengan headphone. Palet gelap dominan (`#0A0A0C`–`#201E25`) dengan aksen emas; **area kosong di satu pojok** untuk jam. | PNG/WebP statis | P3 |
-| N-08 | Ornamen emblem (opsional) | Pemisah di Pengaturan / layar boot | dekorasi | 1:1, 256² | Emblem banteng emas kecil sesuai yang ada di headband, tunggal, tanpa teks. | PNG transparan / vektor | P3 |
-
-**Tidak butuh aset (dibuat terprogram):** pendaran panggung avatar, bayangan kontak, busur thinking, meter level, pil/chip, kartu, tile, scrim, gradasi Frame, petunjuk swipe, filter merah Mode Malam.
-
-**Di luar cakupan daftar ini (catatan):** aset suara (nada mulai-dengar, bunyi alarm, bunyi timer) — butuh daftar tersendiri; tidak dikarang.
+**Daftar ikon N5 yang dibutuhkan** (nama Material Symbols): `mic`, `mic_off`, `close`, `settings`, `expand_more`, `expand_less`, `chevron_left`, `chevron_right`, `notifications`, `schedule`, `alarm`, `timer`, `snooze`, `bedtime`, `wb_sunny`, `cloud`, `thermostat`, `lightbulb`, `power`, `door_front`, `ac_unit`, `bolt`, `play_arrow`, `pause`, `skip_previous`, `skip_next`, `music_note`, `photo_camera`, `document_scanner`, `edit_note`, `home`, `fitness_center`, `wifi_off`, `warning`, `check_circle`, `lock`, `visibility_off`, `battery_charging_full`, `device_thermostat`.
 
 ---
 
-## 4. Catatan implementasi jujur (Android Views terprogram, bukan Compose)
+## 4. Catatan implementasi (Android Views terprogram, bukan Compose)
 
-UI shell saat ini dibangun dengan **View terprogram** (`Ui.kt`: `LinearLayout`, `TextView`, `Button` yang dirakit di kode; tanpa Compose, tanpa XML layout). Design system di atas dinilai terhadap stack itu:
+Shell saat ini membangun UI dengan kode (`Ui.kt`: `LinearLayout`, `ScrollView`, `TextView` dibuat terprogram, tanpa XML layout, tanpa folder `res/font`, orientasi belum dikunci). Penilaian jujur:
 
-**Mudah (aman dikerjakan):**
-- Warna, radius, garis tepi kartu/chip/tombol → `GradientDrawable`.
-- Skala tipografi, font bundel, angka tabular → `Typeface` dari aset/`res/font` + `fontFeatureSettings = "tnum"`; auto-shrink glance → `autoSizeTextType` (API 26+).
-- Durasi & easing → `ViewPropertyAnimator`/`ValueAnimator` + `PathInterpolator`.
-- Pixel shift → `translationX/Y` pada root layar ambient.
-- Filter merah Mode Malam pada avatar → `ColorMatrixColorFilter`.
-- Scrim, gradasi, crop cover art membulat (`clipToOutline`).
+### Mudah
+- **Grid & layar statis:** `FrameLayout` sebagai root + `LinearLayout` berbobot untuk 7/5 kolom; token warna/ukuran dikumpulkan di satu objek tema (perluasan pola `Ui.kt`).
+- **Tukar gambar avatar:** `ImageView.setImageBitmap` untuk pasangan tukar; crossfade lewat dua `ImageView` bertumpuk + `animate().alpha()`.
+- **Napas & loncat kecil:** `ViewPropertyAnimator` (scaleY/translationY) dengan `pivotY` di titik tambat kaki.
+- **Angka jam stabil:** `TextView.fontFeatureSettings = "tnum"` + font Inter dari `res/font` atau `assets`.
+- **Kecerahan & layar tetap menyala:** `window.attributes.screenBrightness` + `FLAG_KEEP_SCREEN_ON` — tanpa root.
+- **Warna Mode Malam pada avatar:** `ColorMatrixColorFilter` pada `ImageView`, tanpa aset tambahan.
+- **Pixel shift:** `translationX/Y` pada lapisan konten tiap 3 menit lewat `Handler`.
+- **Orientasi & notch:** `screenOrientation="sensorLandscape"` + `WindowInsets.displayCutout`.
 
-**Sedang (bisa, tapi perlu kehati-hatian & diuji di device):**
-- **Navigasi swipe 4 arah**: tidak ada komponen bawaan untuk 2D; perlu `FrameLayout` kustom + `GestureDetector`/`VelocityTracker`. Rawan bentrok dengan **gestur Kembali Android** (tepi kiri/kanan) dan **tarik panel notifikasi** (tepi atas) meski mode imersif. Mitigasi: zona mulai swipe menjauh dari tepi (§2.1), `systemGestureExclusionRects` (dibatasi sistem ± 200 dp per tepi), atau mode navigasi 3-tombol di device.
-- **Animasi avatar**: `AnimationDrawable` memuat semua frame sekaligus → boros memori. Lebih aman: satu `View` kustom yang menggambar bitmap state aktif + transformasi, dengan `Choreographer` yang dibatasi fps. Avatar harus berada di `View` sendiri supaya redraw-nya tidak memicu redraw layar lain (dengan akselerasi hardware, `invalidate(Rect)` tidak lagi menghemat apa pun).
-- **Memori sprite**: satu bitmap 840² ARGB = ± 2,8 MB; memuat semua aset P1–P3 sekaligus ≈ 150 MB+ → **wajib** muat-per-state + cache terbatas + daur ulang bitmap. Risiko utama soak 24 jam (PRD kriteria `dumpsys meminfo`).
-- **Spring/pantulan swipe**: butuh `androidx.dynamicanimation` (dependensi baru) atau cukup easing biasa — design system sengaja tidak mewajibkan spring.
-- **Kecerahan Mode Malam 1–3%**: `WindowManager.LayoutParams.screenBrightness` mendekati 0 perilakunya beda per device (bisa terlalu terang atau layar mati). Layar F1 **LCD** → piksel hitam tetap diterangi backlight; overlay hitam semi-transparan hanya menurunkan kontras, bukan cahaya. Harus dikalibrasi di device; root (opsional) bisa menurunkan backlight di bawah batas, tapi tidak boleh jadi syarat.
+### Sedang
+- **Navigasi swipe 4 arah:** butuh `GestureDetector` buatan sendiri di root (ViewPager2 tidak menangani horizontal + vertikal sekaligus), dengan zona tepi 24 dp untuk tarik-atas/bawah dan penyelesaian konflik dengan daftar yang bisa digulir di B/C/F.
+- **Pembatasan FPS:** animasi `ValueAnimator` default berjalan sesuai refresh layar (60 Hz). Untuk ≤ 15 fps perlu loop sendiri berbasis `Choreographer`/`Handler` yang melewatkan frame, dan **semua animator wajib dihentikan** saat `onStop`, layar mati, dan Mode Malam.
+- **Strip volume listening:** perlu nilai RMS dari `RecognitionListener.onRmsChanged`. ❓ WhisperIME belum tentu mengirim RMS → siapkan cadangan: denyut tetap 1 Hz.
+- **Caption karaoke:** pembagian per kalimat mudah; sinkron per kata butuh `UtteranceProgressListener.onRangeStart`. ❓ SherpaTTS belum tentu melaporkan rentang → cadangan: ganti kalimat saat `onDone` tiap kalimat.
+- **Bicara sinkron audio:** tukar mulut hanya antara `onStart`–`onDone` TTS; bukan lip-sync sungguhan.
+- **Warna dominan sampul (Now Playing):** pakai `androidx.palette` (dependensi kecil) atau rata-rata piksel sampel 32×32 manual.
+- **Tombol tahan-untuk-konfirmasi:** `View` kustom dengan `onDraw` (busur di `Canvas`) + `onTouchEvent`.
+- **Tile rumah / Inbox master-detail:** `RecyclerView` dengan adapter terprogram — jumlah kode lumayan, tapi pola standar.
 
-**Berisiko / belum pasti (❓ perlu dites sebelum dijanjikan):**
-- **Meter level listening mengikuti suara**: bergantung `RecognitionListener.onRmsChanged` dari WhisperIME — belum diverifikasi apakah dikirim. Cadangan: denyut semu.
-- **Gerak mulut sinkron TTS**: SherpaTTS adalah engine TTS terpisah; amplitudo audio tidak tersedia langsung ke shell. `UtteranceProgressListener.onRangeStart` mungkin tidak didukung engine. Cadangan realistis: mulut bertukar pola semu dari `onStart` sampai `onDone`. Juga ❓ apakah event `speech.say` dari runtime bisa disadap shell tanpa menyentuh `vendor/`.
-- **Blur di belakang overlay** (`RenderEffect`, API 31+) secara teknis ada tapi mahal untuk GPU 24/7 → **sengaja tidak dipakai**.
-- **Rotasi 180° + poni**: `sensorLandscape` memindahkan poni ke sisi lain; perlu `layoutInDisplayCutoutMode` dan margin simetris (sudah di §2.1). Reaksi "HP dibalik" (R-03) harus dibedakan dari rotasi landscape biasa (pakai akselerometer: layar menghadap bawah / guncangan), supaya tidak memicu jungkir balik tiap kali HP diputar.
-- **Konsistensi aset hasil generate** (risiko PRD §9): pasangan tukar menuntut "identik kecuali mata/mulut". Bila tidak tercapai, kedip/bicara akan terlihat "melompat" — fallback: crossfade 120 ms, atau kurangi ke pose statis + gerak terprogram saja.
+### Berisiko
+- **Memori bitmap.** Satu PNG 1200×1200 = **±5,8 MB** setelah didecode. 12 aset P1 sekaligus ±69 MB — terlalu boros untuk app 24/7. Wajib: muat per state saat dibutuhkan, `LruCache` ±40 MB, decode dengan `inSampleSize` sesuai ukuran tampil (stage ±300 dp ≈ 825 px → decode setengah resolusi aman), dan uji `dumpsys meminfo` 60 menit (kriteria PRD v1). Kebocoran kecil di sini = crash di jam ke-20 soak test.
+- **Animasi rangkaian frame (sprite sheet / banyak frame)** sengaja **tidak dipakai di v1**: memori dan panas naik berlipat. Bila nanti dibutuhkan, pertimbangkan `AnimatedImageDrawable` (WebP animasi) dan ukur dulu.
+- **Panas Snapdragon 845 tercolok 24/7.** Animasi terus-menerus + kecerahan tinggi adalah sumber panas utama; anggaran FPS di §2.8 adalah batas keras, bukan saran. Perlu dipantau lewat Kesehatan Gadget.
+- **Blur langsung** (`RenderEffect`, API 31+) tersedia di Android 15 tetapi mahal di GPU → **jangan dipakai** untuk lirik/latar; pakai opasitas dan warna gelap sebagai pengganti blur Apple Music.
+- **Alarm membangunkan layar dari Mode Malam** bergantung pada app tetap hidup di foreground service dan izin `USE_FULL_SCREEN_INTENT` di Android 15 — harus diuji di device.
+- **Ukuran layar sebenarnya** (densitas LineageOS bisa diubah pengguna) memengaruhi seluruh grid — cek `wm size/density` sebelum OpenSpec mengunci angka.
+- **Asset swap jumping:** bila operator tidak mematuhi registrasi §3.2, avatar akan "melompat" saat tukar pose — tidak bisa diperbaiki dengan kode secara bersih. Cek tumpuk 50% wajib sebelum aset masuk repo.
 
-**Keputusan yang masih terbuka (bukan dikunci dokumen ini):**
-1. Rentang Jam Tenang (PRD §10 Q3).
-2. Usulan jawaban Q5: satu tema gelap + palet malam di v1 (§2.7) — butuh persetujuan.
-3. Pemakaian Material Symbols Rounded sebagai sumber ikon (N-05) — butuh persetujuan.
-4. Validasi ulang §1 dengan Mobbin setelah izin tool diberikan (§1.0).
+---
+
+## 5. Langkah berikutnya
+
+1. Operator meninjau brief ini (terutama §2.2 hierarki, §2.10 varian, §3 daftar aset).
+2. Operator men-generate **aset P1 (C1–C12, N1)** mengikuti §3.2; aset diperiksa dengan uji *difference* dan uji tumpuk.
+3. Angka grid & token dari §2 dipindahkan ke **OpenSpec** sebagai spec teknis v1 (dokumen ini tidak menjadi spec).
+4. Setelah layar A + overlay v1 jalan di device: uji keterbacaan nyata di 1 m dan 2 m (siang & malam), lalu sesuaikan token tipografi bila perlu.
