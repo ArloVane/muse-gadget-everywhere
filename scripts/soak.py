@@ -20,8 +20,8 @@ def adb(*parts):
 end=time.monotonic()+args.minutes*60
 with open(args.output,'w') as output:
     while True:
-        pid=adb('shell','pidof','ai.muse.gadgeteverywhere')
-        memory=adb('shell','dumpsys','meminfo','ai.muse.gadgeteverywhere') if pid else ''
+        pid=adb('shell','pidof','ai.asta.gadget')
+        memory=adb('shell','dumpsys','meminfo','ai.asta.gadget') if pid else ''
         match=re.search(r'TOTAL PSS:\s+(\d+)',memory) or re.search(r'^\s*TOTAL\s+(\d+)',memory,re.M)
         row={'at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'pid':pid,'pss_kib':int(match[1]) if match else None}
         output.write(json.dumps(row)+'\n'); output.flush(); print(json.dumps(row),flush=True)

@@ -29,7 +29,7 @@ With one test device selected in `ANDROID_SERIAL`:
 ```sh
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell am instrument -w ai.muse.gadgeteverywhere.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w ai.asta.gadget.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 The test creates silent WAV, OCR and QR fixtures beneath the app's workspace. It
@@ -46,8 +46,8 @@ Optional instrument arguments:
 | `-e cameraFixture true` | Capture the emulator's synthetic scene; grant CAMERA before the run and revoke it afterward | Emulator fixture only, not a real camera |
 | `-e cloud true` | Enable actual account traffic and verify connected state | Separate supervised run, never unattended credential-sensitive regression |
 
-For camera tests, run `adb shell pm grant ai.muse.gadgeteverywhere android.permission.CAMERA`
-before instrumentation and `adb shell pm revoke ai.muse.gadgeteverywhere android.permission.CAMERA`
+For camera tests, run `adb shell pm grant ai.asta.gadget android.permission.CAMERA`
+before instrumentation and `adb shell pm revoke ai.asta.gadget android.permission.CAMERA`
 after it finishes. Revocation kills the app process, so it must not occur inside a test.
 
 The `cloud=true` path runs a separate registration test and skips the restart stress

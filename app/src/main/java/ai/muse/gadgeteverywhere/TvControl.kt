@@ -30,7 +30,7 @@ class TvControl(private val context: Context) {
                 false,
                 "overlay permission missing; on the Probe screen tap Grant " +
                     "overlay, or run once: adb shell appops set " +
-                    "ai.muse.gadgeteverywhere SYSTEM_ALERT_WINDOW allow",
+                    "ai.asta.gadget SYSTEM_ALERT_WINDOW allow",
             )
         }
         return try {
