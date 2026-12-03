@@ -97,7 +97,12 @@ class SettingsActivity : Activity() {
                         Toast.makeText(this@SettingsActivity, R.string.invalid_port, Toast.LENGTH_LONG).show()
                     } else {
                         try {
-                            AppSettings.write(this@SettingsActivity, result)
+                            // Keep the Asta sub-object; this screen only owns legacy keys.
+                            synchronized(ai.muse.gadgeteverywhere.asta.settings.AstaSettings.LOCK) {
+                                AppSettings.read(this@SettingsActivity).optJSONObject("asta")
+                                    ?.let { result.put("asta", it) }
+                                AppSettings.write(this@SettingsActivity, result)
+                            }
                             GadgetService.stop(this@SettingsActivity)
                             Toast.makeText(this@SettingsActivity, R.string.settings_saved, Toast.LENGTH_LONG).show()
                             finish()

@@ -36,7 +36,10 @@ class GadgetService : Service() {
             false
         }
         fun stop(context: Context) { context.stopService(Intent(context, GadgetService::class.java)) }
-        fun connectionChanged(state: String) { instance.get()?.setState(state) }
+        fun connectionChanged(state: String) {
+            ai.muse.gadgeteverywhere.asta.session.AstaSession.onConnectionState(state)
+            instance.get()?.setState(state)
+        }
         fun playbackActive(active: Boolean, source: String = "media") {
             Handler(Looper.getMainLooper()).post {
                 instance.get()?.let {

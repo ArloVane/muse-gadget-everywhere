@@ -14,4 +14,6 @@
     <color name="ok">#4ADE80</color>
     <color name="warn">#FBBF24</color>
     <color name="bad">#F87171</color>
+    <!-- Asta v1: primary text token (AstaTheme.colors.textPrimary); icon drawables reference this. -->
+    <color name="asta_text">#F3EBDD</color>
 </resources>

@@ -154,6 +154,7 @@ class DeviceBridge(context: Context) {
             JSONObject().put("apps", JSONArray(entries.values.sortedBy { it.optString("name") }))
         }
         "screen.show" -> {
+            ai.muse.gadgeteverywhere.asta.session.AstaSession.quietGate.checkProactive("screen.show")
             val request = JSONObject(params.toString()).put("job_id", UUID.randomUUID().toString()).put("mode", "card")
             require(request.optString("text").length <= 20000 && request.optString("title").length <= 300) { "card text is too long" }
             val buttons = request.optJSONArray("buttons") ?: JSONArray()
@@ -166,10 +167,26 @@ class DeviceBridge(context: Context) {
             }
             if (request.has("ttl_s")) require(request.getInt("ttl_s") in 1..86400) { "ttl_s must be 1..86400" }
             if (request.has("image")) resourceUri(app, request.getString("image"))
-            open(DisplayActivity::class.java, request)
+            // Asta (design D14): a card without image and with <= 2 buttons is drawn by Home when
+            // Home is resumed; same result and screen.* events. Otherwise DisplayActivity as before.
+            val home = ai.muse.gadgeteverywhere.asta.session.AstaSession.cardHost
+            if (home != null && ai.muse.gadgeteverywhere.asta.ui.CardRules.fitsHome(request)) {
+                main.post {
+                    if (!home.showCard(request)) {
+                        try { open(DisplayActivity::class.java, request) }
+                        catch (e: IllegalArgumentException) { emit("screen.error", JSONObject().put("job_id", request.getString("job_id")).put("error", e.message ?: "cannot show")) }
+                    }
+                }
+            } else {
+                open(DisplayActivity::class.java, request)
+            }
             JSONObject().put("state", "requested").put("job_id", request.getString("job_id"))
         }
-        "screen.clear" -> { screenActivity.get()?.finish(); screen = JSONObject().put("state", "hidden"); screen }
+        "screen.clear" -> {
+            screenActivity.get()?.finish()
+            ai.muse.gadgeteverywhere.asta.session.AstaSession.cardHost?.let { home -> main.post { home.clearCard() } }
+            screen = JSONObject().put("state", "hidden"); screen
+        }
         "screen.status" -> JSONObject(screen.toString())
         "media.play" -> {
             require(canPresent()) { "Open the app or grant overlay access to show the player" }
@@ -179,7 +196,10 @@ class DeviceBridge(context: Context) {
         }
         "media.control" -> media.control(params)
         "media.status" -> media.status()
-        "speech.say" -> media.speak(params)
+        "speech.say" -> {
+            ai.muse.gadgeteverywhere.asta.session.AstaSession.quietGate.checkProactive("speech.say")
+            media.speak(params)
+        }
         "speech.status" -> media.speechStatus()
         "speech.stop" -> media.stopSpeech()
         "voice.listen" -> {

@@ -30,6 +30,15 @@ class NativeMedia(private val context: Context, private val emit: (String, JSONO
     @Volatile private var speechReady = false
     @Volatile private var speechState = "initializing"
     @Volatile private var speechJob = ""
+    @Volatile private var speechParts = 1
+    @Volatile private var speechFailed = false
+
+    /** Sentence index of [id] within the current job ("<job>#<i>"), or null if not ours. */
+    private fun speechPart(id: String): Int? {
+        val job = speechJob
+        if (job.isEmpty() || !id.startsWith("$job#")) return null
+        return id.substring(job.length + 1).toIntOrNull()
+    }
 
     init {
         player.addListener(object : Player.Listener {
@@ -49,16 +58,30 @@ class NativeMedia(private val context: Context, private val emit: (String, JSONO
             speechReady = code == TextToSpeech.SUCCESS
             speechState = if (speechReady) "ready" else "unavailable"
         }
+        // Asta captions: one utterance is queued as one TTS item per sentence ("<job>#<i>") so the
+        // caption can advance per sentence; the public contract stays one job_id, one
+        // speech.completed / speech.error per speak() (design: SherpaTTS may lack onRangeStart).
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(id: String) { if (id == speechJob) { speechState = "speaking"; GadgetService.playbackActive(true, "speech") } }
+            override fun onStart(id: String) {
+                if (speechPart(id) == 0) { speechState = "speaking"; GadgetService.playbackActive(true, "speech"); ai.muse.gadgeteverywhere.asta.session.AstaSession.dispatch(ai.muse.gadgeteverywhere.asta.avatar.AvatarEvent.TtsStarted) }
+            }
             override fun onDone(id: String) {
-                if (id == speechJob) { speechState = "completed"; GadgetService.playbackActive(false, "speech") }
-                emit("speech.completed", JSONObject().put("job_id", id))
+                val part = speechPart(id)
+                if (part == null) { if (!id.contains('#')) emit("speech.completed", JSONObject().put("job_id", id)); return }
+                if (speechFailed) return
+                if (part < speechParts - 1) { ai.muse.gadgeteverywhere.asta.session.AstaSession.captionAt(part + 1); return }
+                speechState = "completed"; GadgetService.playbackActive(false, "speech"); ai.muse.gadgeteverywhere.asta.session.AstaSession.dispatch(ai.muse.gadgeteverywhere.asta.avatar.AvatarEvent.TtsDone)
+                emit("speech.completed", JSONObject().put("job_id", speechJob))
             }
             @Deprecated("Deprecated in Android")
             override fun onError(id: String) {
-                if (id == speechJob) { speechState = "error"; GadgetService.playbackActive(false, "speech") }
-                emit("speech.error", JSONObject().put("job_id", id))
+                val part = speechPart(id)
+                if (part == null) { if (!id.contains('#')) emit("speech.error", JSONObject().put("job_id", id)); return }
+                if (speechFailed) return
+                speechFailed = true
+                speechState = "error"; GadgetService.playbackActive(false, "speech"); ai.muse.gadgeteverywhere.asta.session.AstaSession.dispatch(ai.muse.gadgeteverywhere.asta.avatar.AvatarEvent.TtsError)
+                emit("speech.error", JSONObject().put("job_id", speechJob))
+                tts?.stop() // drop the remaining sentences of the failed job
             }
         })
     }
@@ -135,9 +158,16 @@ class NativeMedia(private val context: Context, private val emit: (String, JSONO
         require(rate.isFinite() && rate in 0.5..2.0) { "rate must be 0.5..2.0" }
         tts?.language = locale
         tts?.setSpeechRate(rate.toFloat())
+        val parts = ai.muse.gadgeteverywhere.asta.ui.SentenceSplitter.split(text).ifEmpty { listOf(text) }
+        speechParts = parts.size
+        speechFailed = false
         speechJob = UUID.randomUUID().toString()
         speechState = "queued"
-        require(tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, speechJob) == TextToSpeech.SUCCESS) { "TTS rejected the utterance" }
+        ai.muse.gadgeteverywhere.asta.session.AstaSession.beginCaption(parts)
+        for ((i, part) in parts.withIndex()) {
+            val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+            require(tts?.speak(part, mode, null, "$speechJob#$i") == TextToSpeech.SUCCESS) { "TTS rejected the utterance" }
+        }
         return speechStatus()
     }
 

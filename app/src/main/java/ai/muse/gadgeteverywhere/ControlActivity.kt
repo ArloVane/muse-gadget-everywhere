@@ -68,7 +68,7 @@ class ControlActivity : Activity() {
             setPadding(dp(if (wide) 40 else 16), dp(if (wide) 24 else 8), dp(if (wide) 40 else 16), dp(if (wide) 24 else 8))
         }
         val sidebar = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val brand = Ui.twoToneTitle(this, "Muse Gadget", if (wide) "\nEverywhere" else "", if (wide) 24f else 20f)
+        val brand = Ui.twoToneTitle(this, ai.muse.gadgeteverywhere.asta.settings.AstaSettings(ai.muse.gadgeteverywhere.asta.settings.AppSettingsStore(this)).name, if (wide) "\nPanel Kontrol" else "", if (wide) 24f else 20f)
         connection = Ui.bodyText(this, 13f).apply {
             setTextColor(getColor(R.color.ink_dim))
             setPadding(0, dp(6), 0, dp(16))

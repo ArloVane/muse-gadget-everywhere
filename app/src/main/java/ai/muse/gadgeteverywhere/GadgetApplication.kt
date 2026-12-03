@@ -12,6 +12,7 @@ class GadgetApplication : Application(), Application.ActivityLifecycleCallbacks 
     override fun onCreate() {
         super.onCreate()
         registerActivityLifecycleCallbacks(this)
+        ai.muse.gadgeteverywhere.asta.session.AstaSession.init(this)
     }
     override fun onActivityResumed(activity: Activity) { visibleActivity = WeakReference(activity) }
     override fun onActivityPaused(activity: Activity) {

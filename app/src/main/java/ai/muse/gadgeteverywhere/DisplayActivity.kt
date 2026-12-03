@@ -48,10 +48,20 @@ class DisplayActivity : Activity() {
             return
         }
         val (scroll, content) = Ui.screenFrame(this)
-        window.setBackgroundDrawableResource(R.color.bg)
+        // Asta tokens (task 9.4): bg.base, Inter, title 32 sp cream, body 22 sp, big buttons.
+        val tokens = ai.muse.gadgeteverywhere.asta.theme.AstaTheme.colors
+        window.decorView.setBackgroundColor(tokens.bgBase)
+        scroll.setBackgroundColor(tokens.bgBase)
+        val accent = ai.muse.gadgeteverywhere.asta.ui.Kit.accent(
+            ai.muse.gadgeteverywhere.asta.session.AstaSession.settings?.accent ?: ai.muse.gadgeteverywhere.asta.settings.Accent.GOLD,
+        )
         val title = request.optString("title", getString(R.string.app_name))
-        content.addView(Ui.twoToneTitle(this, title, "", 30f))
-        content.addView(Ui.bodyText(this, 23f).apply { text = request.optString("text") })
+        content.addView(ai.muse.gadgeteverywhere.asta.ui.Kit.text(this, 32f, ai.muse.gadgeteverywhere.asta.theme.Fonts.medium(this), tokens.textPrimary, maxLines = 3).apply { text = title })
+        content.addView(ai.muse.gadgeteverywhere.asta.ui.Kit.text(this, 22f, ai.muse.gadgeteverywhere.asta.theme.Fonts.regular(this), tokens.textSecondary, maxLines = Int.MAX_VALUE).apply {
+            text = request.optString("text")
+            setLineSpacing(0f, 1.15f)
+            setPadding(0, (12 * resources.displayMetrics.density).toInt(), 0, 0)
+        })
         val imageSource = request.optString("image")
         if (imageSource.isNotBlank()) {
             val picture = ImageView(this).apply {
@@ -85,16 +95,16 @@ class DisplayActivity : Activity() {
         val buttons = request.optJSONArray("buttons") ?: JSONArray()
         for (i in 0 until buttons.length()) {
             val button = buttons.getJSONObject(i)
-            content.addView(Ui.primaryButton(this, button.getString("label")).apply {
+            content.addView(ai.muse.gadgeteverywhere.asta.ui.Kit.primaryButton(this, button.getString("label"), accent).apply {
                 setOnClickListener {
                     bridge.emit("screen.action", JSONObject().put("job_id", job).put("id", button.getString("id")))
                 }
-            })
+            }, tokenButtonParams())
         }
-        content.addView(Ui.secondaryButton(this, getString(R.string.close_screen)).apply {
+        content.addView(ai.muse.gadgeteverywhere.asta.ui.Kit.secondaryButton(this, getString(R.string.close_screen)).apply {
             setOnClickListener { finish() }
             post { requestFocus() }
-        })
+        }, tokenButtonParams())
         setContentView(scroll)
         bridge.screen = JSONObject().put("state", "rendered").put("mode", "card").put("job_id", job)
             .put("title", title).put("text", request.optString("text"))
@@ -102,6 +112,11 @@ class DisplayActivity : Activity() {
         bridge.emit("screen.shown", JSONObject().put("job_id", job))
         if (request.has("ttl_s")) handler.postDelayed({ finish() }, request.getLong("ttl_s") * 1000)
     }
+
+    /** 64 dp big button, 12 dp apart (DESIGN-BRIEF 2.7). */
+    private fun tokenButtonParams() = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, (64 * resources.displayMetrics.density).toInt(),
+    ).also { it.topMargin = (12 * resources.displayMetrics.density).toInt() }
 
     private fun loadImage(source: String): Bitmap {
         val uri = DeviceBridge.resourceUri(this, source)
