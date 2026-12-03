@@ -14,3 +14,12 @@ This product bundles unmodified upstream open source:
   (and PyChromecast once tv.cast is enabled). Each keeps its own license.
 
 The Apache License does not cover the Jollybot avatar (upstream).
+
+Bundled design assets (v1 "Asta" shell):
+
+- Inter v4.1 font (SIL Open Font License 1.1, Copyright (c) 2016 The Inter
+  Project Authors, https://github.com/rsms/inter): TTF Regular/Medium/
+  SemiBold, unmodified, under app/src/main/res/font/. Full license text in
+  licenses/Inter-OFL.txt.
+- Material Symbols Rounded icons (Apache-2.0, Copyright Google LLC,
+  google/material-design-icons), converted to Android VectorDrawable.

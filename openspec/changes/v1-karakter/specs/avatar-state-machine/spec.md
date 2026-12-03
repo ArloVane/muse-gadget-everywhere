@@ -3,7 +3,7 @@
 ### Requirement: State avatar
 Avatar SHALL berada tepat di salah satu state: `boot`, `idle`, `listening`, `thinking`, `speaking`, `error`, `sleep`. Pemetaan aset: idle → `asta_idle_base`/`asta_idle_blink`; listening → `asta_listen_base`/`asta_listen_blink`; thinking → `asta_think_base`/`asta_think_blink`; speaking → `asta_speak_closed`/`asta_speak_open`; error → `asta_error_base`/`asta_error_blink`; sleep → `asta_sleep`; boot → `asta_boot`. Perpindahan antar state SHALL hanya lewat tabel transisi di bawah; kejadian di luar tabel SHALL diabaikan tanpa mengubah state.
 
-Tabel transisi: `boot→idle` (setelah 2 dtk atau saat layanan tersambung, mana yang lebih lama); `idle→listening` (ketuk avatar / mic mulai); `listening→thinking` (hasil ucapan diterima); `listening→idle` (dibatalkan atau waktu habis); `listening→error` (kegagalan pengenal); `thinking→speaking` (TTS mulai); `thinking→idle` (timeout 30 dtk tanpa jawaban); `speaking→idle` (TTS selesai); `*→error` (kegagalan koneksi, pengenal, atau TTS); `error→idle` (setelah 8 dtk); `idle→sleep` (15 menit tanpa interaksi, dapat diatur); `sleep→idle` (sentuhan, suara, atau event); `*→boot` (app mulai atau tersambung ulang).
+Tabel transisi: `boot→idle` (setelah 2 dtk atau saat layanan tersambung, mana yang lebih lama); `idle→listening` (ketuk avatar / mic mulai); `listening→thinking` (hasil ucapan diterima); `listening→idle` (dibatalkan atau waktu habis); `listening→error` (kegagalan pengenal); `thinking→speaking` (TTS mulai); `idle→speaking` (TTS mulai tanpa pertanyaan, mis. `speech.say` — revisi atas keputusan Asta, sesi 3/6: ucapan proaktif tetap menganimasikan mulut); `thinking→idle` (timeout 30 dtk tanpa jawaban); `speaking→idle` (TTS selesai); `*→error` (kegagalan koneksi, pengenal, atau TTS); `error→idle` (setelah 8 dtk); `idle→sleep` (15 menit tanpa interaksi, dapat diatur); `sleep→idle` (sentuhan, suara, atau event); `*→boot` (app mulai atau tersambung ulang).
 
 #### Scenario: Dari idle ke listening
 - **WHEN** pengguna mengetuk avatar saat state `idle`
@@ -12,6 +12,10 @@ Tabel transisi: `boot→idle` (setelah 2 dtk atau saat layanan tersambung, mana 
 #### Scenario: Kejadian tak valid
 - **WHEN** event "TTS selesai" datang saat state `idle`
 - **THEN** state tetap `idle` dan tidak ada animasi tambahan
+
+#### Scenario: Ucapan proaktif dari idle
+- **WHEN** TTS mulai saat state `idle` (tanpa pertanyaan sebelumnya)
+- **THEN** state menjadi `speaking`, mulut beranimasi, lalu kembali `idle` saat TTS selesai
 
 #### Scenario: Error kembali ke idle
 - **WHEN** state menjadi `error` karena koneksi terputus

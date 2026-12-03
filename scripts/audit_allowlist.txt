@@ -1,0 +1,10 @@
+# Keys in strings.xml allowed to say "Muse": they refer to the official Muse
+# app / account during pairing (not the Asta product name).
+pair_no_peripheral
+pair_setup_open
+pair_paired
+pair_intro
+pair_phone_help
+reset_confirm
+home_pair
+home_unpaired_help
