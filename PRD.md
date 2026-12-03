@@ -161,3 +161,4 @@ Catatan: mitigasi ini bergantung pada kedua app tetap terpasang dan terpilih seb
 2. Design system → daftar kebutuhan aset → operator generate aset.
 3. OpenSpec untuk Fondasi (lalu v1, v2).
 4. Rencana eksekusi (superpowers `writing-plans`), TDD, verifikasi di device, review, deploy atas persetujuan operator.
+
