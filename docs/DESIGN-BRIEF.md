@@ -586,3 +586,298 @@ Shell saat ini membangun UI dengan kode (`Ui.kt`: `LinearLayout`, `ScrollView`, 
 2. Operator men-generate **aset P1 (C1–C12, N1)** mengikuti §3.2; aset diperiksa dengan uji *difference* dan uji tumpuk.
 3. Angka grid & token dari §2 dipindahkan ke **OpenSpec** sebagai spec teknis v1 (dokumen ini tidak menjadi spec).
 4. Setelah layar A + overlay v1 jalan di device: uji keterbacaan nyata di 1 m dan 2 m (siang & malam), lalu sesuaikan token tipografi bila perlu.
+
+---
+
+## 6. Varian portrait (ditambahkan 4 Des 2026, PRD K8)
+
+**Keputusan acuan (K8, 4 Des 2026):** landscape tetap orientasi utama dan acuan desain; portrait **didukung penuh sebagai varian rancangan**. Tiap layar punya susunan portrait sendiri, bukan layout landscape yang diregangkan atau diputar.
+
+**Yang tidak berubah di portrait:** seluruh token §2.5 (warna, skala urgensi, palet Mode Malam), §2.6 (tipografi, termasuk ukuran jam), §2.7 (komponen, radius, elevasi), §2.8 (anggaran FPS, perilaku avatar, durasi & easing), §2.9 (tema), dan peta navigasi §2.3. Yang berubah hanya **grid, susunan per layar, dan beberapa batas isi** (jumlah kolom/baris, maks baris teks).
+
+**Hubungan dengan isi lama.** Bagian §1–§5 tidak ditulis ulang. Dua kalimat lama kini digantikan oleh §6.4: "Orientasi: `sensorLandscape`" (§2.1) dan "`screenOrientation="sensorLandscape"`" (§4 Mudah). Varian A-tengah (§2.10 no. 1) tetap hanya opsi landscape; portrait tidak memakainya.
+
+### 6.1 Kanvas & grid portrait
+
+**Ukuran acuan.** 1080 × 2246 px. Densitas sama dengan §2.1 (≈ 440 dpi, faktor 2,75) → **±393 × 817 dp**. Konversi fisik tetap 1 dp ≈ 0,173 mm. ⚠️ Sama seperti landscape: angka baru dikunci di OpenSpec setelah `wm size` & `wm density` dicek di device.
+
+**Poni (notch).** Di portrait tegak poni berada di **sisi atas** (sisi pendek). Tinggi inset ±32 dp (≈ 88 px, angka yang sama dengan inset samping di §2.1). Nilainya **selalu dibaca** dari `WindowInsets` tipe `displayCutout`, jangan di-hardcode. Bila HP dipasang terbalik (portrait terbalik), poni pindah ke bawah dan aturan inset ikut pindah sisi (§6.4).
+
+**Grid 4 kolom portrait**
+
+| Token | Nilai | Catatan |
+|---|---|---|
+| `margin.h` (kiri/kanan) | 24 dp | Lebih sempit dari landscape (40 dp) karena lebar hanya 393 dp; tetap > pixel shift 6 dp |
+| `margin.top` | 24 dp **+ inset poni** (±32 dp) = **±56 dp** | Tidak ada elemen apa pun di pita poni, termasuk di "telinga" kiri/kanan poni |
+| `margin.bottom` | 24 dp | Ditambah inset poni bila portrait terbalik |
+| `gutter` | 16 dp | Sama |
+| Lebar konten | ±345 dp → 4 kolom × ±74 dp | |
+| Tinggi konten | ±737 dp (817 − 56 − 24) | Kebetulan sama dengan lebar konten landscape |
+| Satuan spasi | kelipatan 8 dp | Sama |
+| Zona tepi gestur | 24 dp dari tiap tepi, **ditambah** inset gestur sistem (§6.5) | |
+
+**Zona vertikal Avatar Home (A) portrait**, dalam dp dari tepi atas layar:
+
+| Zona | Rentang | Isi |
+|---|---|---|
+| Pita poni + margin | 0–56 | Kosong |
+| `bar` | 56–88 (32) | Indikator privasi/state kiri · edge hint Inbox tengah · ⚙ kanan |
+| `stage` | 88–440 (352) | Kotak avatar **320 × 320 dp**, kaki ditambatkan 16 dp di atas dasar stage, tengah horizontal |
+| jeda | 440–464 | — |
+| `clock` | 464–584 | Jam 104 sp (token `clock.home` tidak diubah; "07:45" ≈ 291 dp, muat di 345 dp) |
+| `date` | 584–616 | Tanggal 22 sp |
+| jeda | 616–640 | — |
+| `glance` | 640–744 | Kartu glance 88/104 dp, lebar penuh 4 kolom |
+| ruang lentur | 744–769 | Menyerap perbedaan densitas |
+| `hint.bottom` | 769–793 | Edge hint bawah |
+| margin bawah | 793–817 | Kosong |
+
+### 6.2 Anatomi portrait per layar
+
+Diagram skala kasar 393 × 817 dp, dipadatkan secara vertikal. `▀▀` = pita poni.
+
+**A · Avatar Home (siang)**
+```
+┌───────────▀▀▀▀▀▀▀▀▀▀────────────┐
+│ ● mic      ˅ 2 Inbox        ⚙   │ bar 32dp
+│                                  │
+│        ┌────────────────┐        │
+│        │                │        │
+│        │  ASTA 320dp    │        │ stage, avatar tengah-atas
+│        │                │        │
+│        └────────────────┘        │
+│         (bayangan elips)         │
+│             07:45                │ jam 104sp
+│          Kamis, 4 Des            │ tanggal 22sp
+│ ┌──────────────────────────────┐ │
+│ │ ◷  Shift baito 18:00         │ │ kartu glance lebar penuh
+│ │    dalam 2 j 15 m  ▓▓▓░░     │ │
+│ └──────────────────────────────┘ │
+│ ‹ Hari Ini    ˄ Alat    Rumah ›  │ edge hint
+└──────────────────────────────────┘
+```
+- **Berubah:** stage kiri + rail kanan → **tumpukan vertikal** avatar · jam · tanggal · glance. Ini persis komposisi FEATURE-PROPOSAL §3 ("Asta tengah layar; jam + glance line di bawahnya") yang di landscape harus dikompromikan (§2.2). Di portrait kompromi itu tidak perlu.
+- **Berubah:** avatar sedikit lebih besar (kotak 320 dp vs ±300 dp) karena tinggi tersedia; kartu glance selebar konten (345 dp vs ±296 dp), jadi batas ±18 karakter glance (§2.6) makin aman.
+- **Tetap:** hierarki (avatar area terbesar, jam teks terbesar, glance satu baris), ukuran jam 104 sp, aturan "tanpa isi glance → kartu tidak tampil". Ruang kosongnya diserap ruang lentur; avatar **tidak** ikut bergeser, supaya tidak meloncat saat glance muncul/hilang.
+
+**A′ · Mode Malam**
+```
+┌───────────▀▀▀▀▀▀▀▀▀▀────────────┐
+│                                  │
+│               02                 │ jam 168sp, ditumpuk
+│               17                 │ jam-di-atas-menit
+│                                  │
+│            ⏰ 07:30              │ chip alarm 22sp
+│                                  │
+│                    (Asta 120dp)  │ avatar tidur kanan-bawah
+└──────────────────────────────────┘
+```
+- **Berubah:** "02:17" pada 168 sp ≈ 470 dp, **tidak muat** di lebar 345 dp. Jam ditumpuk **jam di atas menit** (pola TIDE, §1.1). Ukuran tetap `clock.night` 168 sp, keduanya warna `night.clock`, tanpa trik opasitas ala TIDE (kontras malam sudah sengaja rendah). Blok jam di ±35–40% tinggi layar.
+- **Tetap:** latar `#000000`, avatar `sleep` 120 dp di pojok kanan-bawah area aman dengan filter merah, opsi "jam mati, sentuh untuk lihat", tanpa edge hint/badge/glance.
+
+**A″ · Frame (v2)**
+```
+┌───────────▀▀▀▀▀▀▀▀▀▀────────────┐
+│ [ foto portrait penuh layar ]    │
+│                                  │
+│                                  │
+│                      (Asta intip)│ mengintip dari tepi kanan
+│ 07:45                            │ jam 56sp kiri-bawah
+└──────────────────────────────────┘
+```
+- **Berubah, pemilihan foto per orientasi:** foto landscape 16:9 di layar portrait hanya setinggi ±221 dp (27% layar) bila ditampilkan utuh, atau kehilangan ±74% lebarnya bila dipotong. Aturan: di portrait **tampilkan hanya foto berorientasi tegak** (isi penuh, potong tengah). Bila album tidak punya foto tegak, foto landscape tampil "muat lebar" di tengah, dengan bidang atas/bawah berwarna dominan foto yang digelapkan ke luminans ≤ 12% (cara yang sama dengan Now Playing, **tanpa blur**). Foto tidak pernah dipotong > 20% dari sisinya.
+- **Tetap:** gradien gelap di 30% bawah, crossfade 1,2 dtk tiap 60 dtk, Asta mengintip 1×/10 menit dari tepi kanan (aset C23 dipakai apa adanya).
+
+**B · Inbox & Percakapan (v2)**: master-detail menjadi **hero + daftar**
+```
+┌───────────▀▀▀▀▀▀▀▀▀▀────────────┐
+│ Inbox · 3 baru              ✕   │ judul 28sp
+│ ┌──────────────────────────────┐ │
+│ ▌ TAGIHAN · jatuh tempo besok  │ │ kartu fokus (hero) lebar penuh
+│ │ ¥4.320 — Tokyo Denryoku      │ │
+│ │ Bayar sebelum 5 Des.         │ │
+│ │ [ Tanya Asta ]  [ Tutup ]    │ │ tombol 64dp berdampingan
+│ └──────────────────────────────┘ │
+│ ┌──────────────────────────────┐ │
+│ ▌ Briefing pagi              ● │ │ daftar kartu ringkas 72dp
+│ └──────────────────────────────┘ │ (gulir vertikal)
+│ Percakapan                       │
+└──────────────────────────────────┘
+```
+- **Berubah:** dua kolom → satu kolom. Kartu fokus di atas daftar (pola "satu kartu hero besar di atas daftar" dari Particle, §1.6). Mengetuk kartu di daftar memindahkannya ke posisi hero lalu menggulir ke atas. **Tidak ada layar detail terpisah**, jadi tetap satu tingkat.
+- **Tetap:** garis urgensi 6 dp kiri, titik emas belum dibaca, token teks kartu fokus, auto-kembali 30 dtk, mode tamu.
+
+**C · Hari Ini (v2)**
+```
+┌───────────▀▀▀▀▀▀▀▀▀▀────────────┐
+│ (☁ 12°C) (⏱ Timer 08:12)         │ chip, maks 2 baris
+│ (💪 Gym hari ini)                │
+│ ┌──────────────────────────────┐ │
+│ │ TERPENTING SEKARANG          │ │ hero lebar penuh, 48sp
+│ │ Shift 18:00 · berangkat 17:20│ │
+│ └──────────────────────────────┘ │
+│ 09:00 ●── Kuliah Linguistik      │ garis waktu vertikal 24sp
+│ 13:00 ○── Makan siang            │ (gulir vertikal)
+│ 18:00 ◉── Shift baito (3 j)      │
+│ 23:30 ☾── Waktunya wind-down     │
+└──────────────────────────────────┘
+```
+- **Berubah:** hero (kiri) & garis waktu (kanan) → hero di atas, garis waktu di bawah. Baris chip **membungkus ke maks 2 baris**, bukan gulir horizontal (lihat §6.5). Bila lebih dari 2 baris, chip prioritas rendah disembunyikan.
+- **Tetap:** isi hero pagi/malam, warna titik garis waktu, token teks.
+
+**D · Rumah & Media (v2)**
+```
+Rumah                                Now Playing (dengan lirik)
+┌──────────▀▀▀▀▀▀▀▀▀▀──────────┐     ┌──────────▀▀▀▀▀▀▀▀▀▀──────────┐
+│ ⚠ Pintu depan terbuka 12 m   │     │ ┌────────┐ Judul 28sp        │
+│ ⚠ Suhu kamar 29°C            │     │ │SAMPUL  │ Artis 20sp        │ sampul 160dp
+│ ┌───────────┐ ┌───────────┐  │     │ └────────┘                   │
+│ │💡 Lampu    │ │❄ AC       │  │     │   baris sebelumnya 28sp 35%  │
+│ └───────────┘ └───────────┘  │     │   BARIS AKTIF 40sp           │ lirik
+│ ┌───────────┐ ┌───────────┐  │     │   baris berikut 28sp 35%     │
+│ │🔌 Steker   │ │🌙 Tidur    │  │     │ ━━━━━━━━○───────── 1:41     │
+│ └───────────┘ └───────────┘  │     │   ⏮     ( ⏯ 80dp )     ⏭    │
+│ ▶ Drip — BABYMONSTER (56dp)  │     │                   Asta kecil │
+└──────────────────────────────┘     └──────────────────────────────┘
+```
+- **Berubah (Rumah):** tile 160 × 120 dp dalam **2 kolom × maks 4 baris** (2 × 160 + 16 = 336 dp ≤ 345 dp). Jumlah maks tetap 8 tile. Chip "perlu perhatian" ditumpuk satu per baris, maks 2.
+- **Berubah (Now Playing):** belahan kiri/kanan → vertikal. Dengan lirik: sampul mengecil ke 160 dp sejajar judul, lirik di tengah, progress & kontrol di bawah. Tanpa lirik: sampul 240 dp (token landscape) di tengah-atas, judul 40 sp di bawahnya, avatar menari kecil di kanan-bawah. Baris lirik aktif 40 sp boleh membungkus ke 2 baris.
+- **Tetap:** pola isi warna tile, kartu-sebagai-slider, latar warna sampul digelapkan, bar mini 56 dp, Now Playing tidak ditutup otomatis.
+
+**E · Alat (v2)**
+```
+┌───────────▀▀▀▀▀▀▀▀▀▀────────────┐
+│ ┌─────────────┐ ┌─────────────┐ │
+│ │ ⚡ Quick     │ │ ◎ Lens      │ │ tombol 164×140dp
+│ └─────────────┘ └─────────────┘ │ 2 kolom × 3 baris
+│ ┌─────────────┐ ┌─────────────┐ │
+│ │ ✎ Catatan   │ │ ⏱ Timer     │ │
+│ └─────────────┘ └─────────────┘ │
+│ ┌─────────────┐ ┌─────────────┐ │
+│ │ ⌂ Rumah     │ │ ☾ Tidur     │ │
+│ └─────────────┘ └─────────────┘ │
+└──────────────────────────────────┘
+```
+- **Berubah:** 3 × 2 → **2 kolom × 3 baris**, lebar tombol 200 → **164 dp** (2 × 164 + 16 = 344 dp). Grid diletakkan di **setengah bawah** layar, dekat asal gestur geser-atas.
+- **Tetap:** tinggi 140 dp, ikon 48 dp, label 24 sp, maks 6 tombol.
+
+**F · Pengaturan (v1 dasar)**: master-detail menjadi **daftar → detail**
+```
+┌───────────▀▀▀▀▀▀▀▀▀▀────────────┐      ┌───────────▀▀▀▀▀▀▀▀▀▀────────────┐
+│ ← Pengaturan                     │  →   │ ← Tampilan                       │
+│   Asta                        ›  │      │ Kecerahan siang                  │
+│   Tampilan                    ›  │      │ ━━━━━━━━━━━━━○──── 60%          │
+│   Jam Tenang                  ›  │      │ Kecerahan malam                  │
+│   Suara                       ›  │      │ ━○──────────────── 10%          │
+│   Privasi                     ›  │      │ Mode Malam       [Otomatis ▾]   │
+│   Kesehatan                   ›  │      │ Orientasi        [Otomatis ▾]   │
+└──────────────────────────────────┘      └──────────────────────────────────┘
+```
+- **Berubah:** dua panel → satu panel, masuk ke detail dengan geser dari kanan (280 ms, decelerate). Label slider di atas slider, bukan di sampingnya. Ini satu-satunya layar dengan tingkat kedua; dapat diterima karena Pengaturan dilihat dari dekat (§2.4 F).
+- **Tambahan:** baris **Orientasi** (Otomatis / Kunci landscape / Kunci portrait) di Tampilan, lihat §6.4. *(Usulan untuk ditinjau operator.)*
+- **Tetap:** baris 72 dp, label 22 sp, isi tiap halaman, auto-kembali 120 dtk.
+
+**Overlay di portrait**
+
+| Overlay | Yang berubah di portrait | Yang tetap |
+|---|---|---|
+| **Listening** | Label "Mendengar…" 28 sp menempati slot glance di bawah jam (glance disembunyikan); tombol ✕ 64 dp di tengah bawah, di atas strip | Strip hijau di tepi bawah (kini lebar 393 dp), pose `listen`, indikator mic |
+| **Thinking** | Label "Asta mikir…" di slot glance | Busur emas di kepala avatar, pose `think` |
+| **Speaking** | Jam mengecil 28 sp ke **bar atas** (tengah, di bawah poni); panel caption menempati zona 464–769 dp (±305 dp) di bawah avatar. Kalimat aktif 36 sp ≈ 17 karakter/baris → maks **5 baris** tampil, kalimat lampau 24 sp 40% di atasnya | Token caption, tukar mulut, avatar tetap ukuran penuh |
+| **Kartu (`screen.show`)** | Avatar menyusut 70% (224 dp) **tetap di tengah-atas**; kartu lebar penuh 4 kolom di bawahnya. Isi maks **6 baris** body (setara ±4 baris landscape) | Token kartu, ≤ 2 tombol, tutup otomatis 20 dtk |
+| **Alarm / Timer** | Ditumpuk: Asta `alarm` 240 dp · label 40 sp · jam 120 sp ("07:30" ≈ 336 dp, nyaris selebar konten; bila di device melebihi lebar, turunkan ke 104 sp, jangan dipotong) · **Tunda (pil 80 dp) + Matikan (tahan, 88 dp) berdampingan** di sepertiga bawah | Mengalahkan Mode Malam & Jam Tenang, kenaikan kecerahan 10 dtk, tidak menutup sendiri |
+| **Konfirmasi (K10)** | Kartu lebar penuh 4 kolom di tengah vertikal; Tolak (kiri) dan Izinkan-tahan (kanan) tetap berdampingan | Garis atas merah, kedaluwarsa 60 dtk, tahan 1,5 dtk |
+| **Offline** | Teks chip lengkap (±440 dp) tidak muat di bar portrait. Kalimat lengkap tampil **8 dtk di slot glance**, lalu chip di bar menyusut menjadi "Offline" saja | Bukan modal, pose `offline` 8 dtk, chip bertahan sampai tersambung |
+| **Error** | Kartu berpita merah di slot glance, lebar penuh | Pose `error`, 8 dtk |
+
+### 6.3 Indikator privasi mic/kamera (K9) di portrait
+
+- Posisi: **pojok kiri-atas area aman**, yaitu di `bar` tepat **di bawah pita poni**. Tidak di "telinga" samping poni: sudut layar yang membulat bisa memotongnya, dan area itu bentrok dengan gestur turun status bar.
+- Aturan untuk kedua orientasi: indikator selalu di kiri-atas **area aman** orientasi yang sedang tampil, dan ikut pindah saat HP diputar.
+- Selama transisi rotasi indikator **tidak boleh hilang**. Ia berada di lapisan teratas tersendiri yang tidak ikut memudar (§6.4); bila tetap ada satu frame kosong karena animasi rotasi sistem, indikator digambar pada frame pertama layout baru, sebelum elemen lain.
+- Ikut pixel shift ±6 dp, tetapi tidak pernah masuk pita poni (margin atas 24 dp > 6 dp).
+
+### 6.4 Perilaku rotasi
+
+**Kapan layout berganti**
+- Mode orientasi app: **ikut sensor ke empat arah** (landscape, landscape terbalik, portrait, portrait terbalik) sebagai default. Pilihan di F → Tampilan → Orientasi: *Otomatis* (default) · *Kunci landscape* (perilaku lama, dua arah landscape) · *Kunci portrait* (dua arah portrait). Kunci perlu ada karena dock yang miring jauh ke belakang (HP hampir rebah) membuat sensor orientasi tidak stabil.
+- Layout berganti **hanya saat sistem menyatakan orientasi berubah** (perubahan konfigurasi), bukan dari pembacaan sensor sendiri. Penundaan bawaan Android sudah mencegah kedip bolak-balik.
+- Layout dipilih dari **rasio layar** (tinggi > lebar → portrait), bukan nama orientasi, sehingga portrait terbalik memakai layout portrait dengan inset poni di bawah.
+- **Ditunda** selama tombol tahan-untuk-konfirmasi sedang ditekan (Matikan alarm, Izinkan K10): orientasi dikunci sementara selama jari menahan, lalu dibuka lagi. Rotasi di tengah tahanan bisa memicu batal/izin tak sengaja.
+- Rotasi **bukan** reaksi "HP dibalik" (C14). Reaksi dibalik/digoyang hanya dari pola sensor gerak (goyang/balik cepat), dan diredam 2 dtk di sekitar perubahan orientasi.
+
+**Transisi saat HP diputar (siang)**
+- Animasi rotasi jendela: **crossfade** sistem, bukan animasi putar default yang memperlihatkan pojok hitam.
+- Setelah layout baru tampil, avatar melakukan "loncat" kecil pergantian state (§2.8, 180–240 ms), seolah Asta menyesuaikan diri. Total ≤ 600 ms di ≤ 60 fps, lalu kembali ke anggaran 15 fps.
+- **State dipertahankan utuh:** layar yang terbuka (B–F), overlay aktif (mic tetap mendengar, TTS tetap bicara, kalimat caption tidak diulang), pose & fase napas avatar, kartu fokus di B, posisi gulir (per item, bukan piksel). Timer auto-kembali **tidak** di-reset oleh rotasi.
+
+**Transisi di Mode Malam / Jam Tenang**
+- **Potong langsung** tanpa animasi (anggaran 0 fps), kecerahan tidak berubah, layar tidak "dibangunkan". Avatar tidak meloncat.
+
+**Pixel shift & anti burn-in di portrait**
+- Aturan §2.8 berlaku sama: ±6 dp pola 3×3 tiap 3 menit, termasuk Mode Malam, diterapkan ke lapisan konten pada sumbu layar yang sedang tampil.
+- Saat rotasi, **posisi pola dan hitungan 3 menit tidak di-reset**. Siklus 9 posisi berlanjut, jadi HP yang sering diputar tidak terus kembali ke posisi tengah yang sama.
+- Titik rawan baru di portrait: bar atas (indikator, ⚙, hint Inbox) selalu di pita yang sama di bawah poni. Bar ini sudah ikut pixel shift dan edge hint tetap menghilang setelah 10 dtk (§2.3), jadi tidak perlu aturan tambahan.
+- Peredupan bertahap 5 menit, batas kecerahan 60%/10%, dan lapisan hitam perangkat lunak berlaku sama.
+
+### 6.5 Gestur tepi di portrait
+
+| Gestur app (§2.3) | Bentrok di portrait | Aturan portrait |
+|---|---|---|
+| Tarik ke bawah → B Inbox | Tepi atas = poni + gestur turun status bar/notifikasi | Gestur dimulai dari **pita hint Inbox di `bar` (56–88 dp)**, bukan dari tepi layar. Tarik dari tepi layar dibiarkan untuk sistem |
+| Geser kanan/kiri → C / D | Gestur Kembali sistem ada di **tepi kiri & kanan, yang kini sisi panjang (817 dp)**. Android membatasi pengecualian gestur maks 200 dp per tepi, jadi tidak bisa menutup seluruh sisi | Geser horizontal **dimulai dari dalam konten** (≥ 32 dp dari tepi), tidak pernah dari tepi. Pengecualian gestur hanya untuk slider di F |
+| Geser ke atas → E Alat | Tepi bawah = gestur Beranda sistem (tidak bisa dikecualikan) | Gestur dimulai dari **pita hint bawah (769–793 dp)**, yang berada di atas inset gestur sistem |
+| Tekan lama avatar → F | Tidak bentrok | Sama |
+
+- **Tanpa gulir horizontal di layar mana pun** di portrait (chip C membungkus, bukan menggulir), karena gulir horizontal berebut dengan geser C/D.
+- Aturan ini sebenarnya juga berlaku di landscape, tetapi lebih kritis di portrait karena sisi gestur Kembali jauh lebih panjang.
+
+### 6.6 Dampak ke daftar aset
+
+| Aset | Butuh varian portrait? | Alasan |
+|---|---|---|
+| C1–C24 (karakter) | **Tidak** | Kanvas 1:1 dengan titik tambat kaki tetap (§3.2) dipakai apa adanya di dua orientasi. Ukuran tampil portrait (kotak 320 dp ≈ 880 px) masih di bawah resolusi sumber 1200 px |
+| C23 `asta_peek` | Tidak | Mengintip dari tepi kanan bekerja di dua orientasi |
+| N1–N3 ikon launcher, N4 font, N5 ikon UI, N6 emblem | Tidak | Tidak bergantung orientasi |
+| Latar layar (semua) | Tidak | Latar = warna dari kode, bukan gambar |
+| **N7 Foto Frame** | **Ya** | Foto 16:9 di portrait hanya mengisi ±27% tinggi layar (§6.2 A″). Frame portrait yang layak butuh foto tegak. Bukan aset generate, melainkan foto milik pemilik |
+
+Tambahan untuk tabel §3.4:
+
+| # | Nama | Dipakai di | Ukuran / rasio | Arah visual | Format | Sumber | Prio |
+|---|---|---|---|---|---|---|---|
+| N8 | Foto Frame portrait | A″ saat portrait | ±9:19,5 (1080 × 2246 px), atau 9:16 (≥ 1080 × 1920 px, dipotong tengah ≤ 20%) | Foto tegak milik pemilik; subjek utama di ⅔ atas (⅓ bawah tertutup gradien + jam) | JPG | Pemilik | P3 (v2) |
+
+Ringkasan: **aset P1/P2 tidak bertambah.** Satu-satunya tambahan adalah N8 (P3, v2, foto milik pemilik, tidak digenerate).
+
+### 6.7 Catatan implementasi portrait (Android Views terprogram)
+
+Fakta yang sudah dicek di repo: `targetSdk = 35` (Android 15), dan manifest belum mengunci orientasi maupun menangani perubahan konfigurasi.
+
+**Mudah**
+- **Dua penyusun layout per layar** (landscape & portrait) yang memakai satu objek token yang sama (§4 Mudah), dipilih dari rasio layar saat layout dibangun. Token tidak diduplikasi.
+- **Grid portrait** = satu set nilai margin/kolom tambahan di objek tema.
+- **Inset poni:** dengan `targetSdk 35`, Android 15 memaksa tampilan *edge-to-edge* dan mode cutout diperlakukan seperti "selalu", jadi app **wajib** membaca sendiri inset `displayCutout` (juga `systemBars`/`systemGestures`). Satu penangan inset untuk empat arah; jangan menebak sisi poni dari nama orientasi.
+- **Bitmap avatar sama untuk dua orientasi:** decode sekali ke ukuran tampil terbesar (kotak portrait ≈ 880 px), dipakai juga di stage landscape. Kunci cache = state, bukan orientasi, sehingga rotasi tidak memicu decode ulang.
+- **Mode orientasi & kunci di F:** atribut orientasi activity default ikut sensor penuh, lalu diubah saat runtime sesuai pilihan F.
+- **Animasi rotasi:** atribut animasi rotasi jendela (crossfade siang, potong langsung Mode Malam).
+
+**Sedang**
+- **Rotasi tanpa membuat ulang activity** (deklarasi `configChanges` untuk orientasi & ukuran layar), lalu pohon view dibangun ulang secara terprogram. Wajib: hentikan & lepas semua animator/handler milik layout lama sebelum membangun yang baru, dan simpan state (§6.4) di objek yang hidup lebih lama dari view.
+- **Gestur tepi** (§6.5): detektor gestur root mengabaikan sentuhan yang dimulai di inset `systemGestures`, dan tarik-bawah/geser-atas hanya dimulai dari pita hint. Uji dengan navigasi gestur LineageOS (bukan 3 tombol).
+- **Layar yang berubah struktur** (B hero+daftar, F daftar→detail, Now Playing vertikal): susunannya berbeda, bukan sekadar ukuran. Kode lebih banyak, tetapi komponennya sama.
+- **Pemilihan foto Frame per orientasi:** baca rasio foto (memperhitungkan orientasi EXIF) dan pisahkan dua antrean.
+- **Kunci orientasi sementara saat tombol tahan ditekan**, lalu kembalikan ke mode pilihan F.
+
+**Berisiko**
+- **Kebocoran memori per rotasi.** Pohon view lama yang masih dipegang (listener, animator, handler) ikut menahan bitmap. Kebocoran kecil × puluhan rotasi = crash di soak test. Tambah uji: **putar HP 100× berturut-turut**, bandingkan `dumpsys meminfo` sebelum/sesudah; harus kembali ke baseline.
+- **Bila activity tetap dibuat ulang** (mis. deklarasi konfigurasi terlewat), sesi mic, TTS, dan koneksi SDK bisa terputus di tengah percakapan. Perilaku SDK resmi terhadap pembuatan ulang activity belum diketahui (SDK tidak boleh diubah), jadi harus diuji di device: putar HP saat Listening & Speaking.
+- **Sensor tidak stabil di dock miring** → layout bolak-balik. Mitigasi: kunci orientasi di F; uji di dock sebenarnya.
+- **Alarm layar penuh tiba saat rotasi sedang berlangsung** (full-screen intent bersamaan dengan perubahan konfigurasi): uji khusus di device.
+- **Jam alarm 120 sp** hampir selebar konten portrait. Lebar nyata font Inter di densitas device harus diukur; fallback 104 sp sudah ditetapkan (§6.2).
+
+### 6.8 Tambahan langkah berikutnya
+
+1. Operator meninjau §6, terutama komposisi A portrait (§6.2), usulan pengaturan **Orientasi** di F (§6.4), dan N8 (§6.6).
+2. Grid & zona portrait (§6.1) dipindahkan ke OpenSpec bersama angka landscape, setelah `wm size/density` dicek.
+3. Uji di device: keterbacaan portrait di 1 m & 2 m, gestur tepi dengan navigasi gestur, putar HP saat Listening/Speaking/alarm, dan uji memori 100× rotasi.

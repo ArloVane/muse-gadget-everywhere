@@ -41,7 +41,7 @@ Gadget Muse **personal** bernama **Asta**, dibangun bertahap, yang:
 ## 3. Pengguna & konteks pakai
 
 - **Pengguna tunggal:** Atha (pemilik), dioperasikan lewat sesi bersama Asta.
-- **Konteks:** HP didock di **kamar, menyala 24/7** sebagai gadget meja/nakas, orientasi **landscape** (K8). Implikasinya: layar idle harus nyaman dilihat terus-menerus (tidak menyilaukan, hemat daya, minim burn-in), app harus stabil berhari-hari tanpa dijaga, dan interaksi utama lewat suara.
+- **Konteks:** HP didock di **kamar, menyala 24/7** sebagai gadget meja/nakas, orientasi utama **landscape**, portrait didukung penuh (K8). Implikasinya: layar idle harus nyaman dilihat terus-menerus (tidak menyilaukan, hemat daya, minim burn-in), app harus stabil berhari-hari tanpa dijaga, dan interaksi utama lewat suara.
 - **Device target:** Pocophone F1 (beryllium), LineageOS 22.2 / Android 15, sudah di-root Magisk. HP cadangan khusus project ini, zona bebas eksperimen.
 - **Kondisi suara di device (terverifikasi malam ini):**
   - Pengenalan suara: **WhisperIME** (`org.woheller69.whisper`) sebagai `RecognitionService`.
@@ -64,7 +64,7 @@ Dasar: `docs/FEATURE-PROPOSAL.md` §7 (lima keputusan gerbang), disetujui operat
 |---|---|
 | K6 | **Cakupan v1 diperluas resmi:** V1-8 **Jam Tenang**, V1-3 **Jam + glance line**, dan V1-7 **Nama & tema custom + Pengaturan dasar** masuk v1 (bukan lagi ⚠️ / menunggu v2) |
 | K7 | **Lima perintah custom pertama:** `glance.set`, `timer`, `note`, `quick_actions`, `mood`. **Tiga event proaktif pertama:** (a) briefing pagi adaptif, (b) wind-down tidur, (c) pengingat tagihan & langganan. Event **keempat**, "notifikasi penting dari jembatan notifikasi", baru dikerjakan setelah Jembatan Notifikasi (V2-7) terbukti di device |
-| K8 | **Orientasi layar dock: LANDSCAPE** sebagai orientasi utama |
+| K8 | **Landscape orientasi utama; portrait didukung penuh sebagai varian rancangan** (diperbarui 4 Des 2026). Landscape tetap acuan desain; portrait dirancang tersendiri per layar, bukan layout landscape yang diregangkan (rincian: `docs/DESIGN-BRIEF.md` §6) |
 | K9 | **Prinsip privasi** (FEATURE-PROPOSAL §6) disetujui: mic/kamera hanya aktif saat dipanggil dengan indikator jelas; jembatan notifikasi memakai allowlist per aplikasi; **mode tamu wajib ada** sebelum konten keuangan/pesan tampil di layar |
 | K10 | **F-3 Tangan Muse** (kontrol aplikasi lain via root) **dipertahankan** sebagai bonus jangka panjang dengan pagar: hanya bonus (menyembunyi saat root tidak ada), wajib layar konfirmasi di device + log untuk setiap aksi |
 
@@ -82,7 +82,7 @@ Kriteria sukses (semua harus terpenuhi):
 - [ ] App berjalan penuh **tanpa root** (Magisk dimatikan/disembunyikan untuk app ini → fitur inti tetap jalan).
 
 ### v1 Karakter — layar idle Asta yang hidup + nama/tema custom
-Cakupan: layar idle beranimasi dengan karakter Asta (landscape, K8), nama dan tema custom di seluruh UI shell. Diperluas 4 Des 2026 (K6): **Jam Tenang** (V1-8), **Jam + glance line** (V1-3), dan **Pengaturan dasar** (V1-7).
+Cakupan: layar idle beranimasi dengan karakter Asta (landscape sebagai acuan + varian portrait, K8), nama dan tema custom di seluruh UI shell. Diperluas 4 Des 2026 (K6): **Jam Tenang** (V1-8), **Jam + glance line** (V1-3), dan **Pengaturan dasar** (V1-7).
 
 Kriteria sukses:
 - [ ] Layar idle menampilkan karakter Asta sesuai character sheet K4, minimal tiga keadaan berbeda (mis. idle, mendengar, bicara) dengan transisi mulus.
@@ -91,7 +91,7 @@ Kriteria sukses:
 - [ ] Mekanisme anti burn-in/redup malam berfungsi (uji manual di device).
 - [ ] Nama dan tema custom tampil konsisten di semua layar shell; tidak ada string "Muse" generik tersisa di teks yang dilihat pengguna (kecuali atribusi wajib).
 - [ ] Semua aset terpakai berasal dari daftar kebutuhan aset (§7); tidak ada aset karangan.
-- [ ] Layar idle dan seluruh layar shell tampil benar dalam orientasi landscape (K8).
+- [ ] Layar idle dan seluruh layar shell tampil benar dalam orientasi landscape **dan portrait**, termasuk saat HP diputar (K8).
 - [ ] **Jam Tenang** (V1-8) berfungsi: pada rentang yang ditetapkan, tidak ada event proaktif/suara dan layar meredup (uji manual di device).
 - [ ] **Jam + glance line** (V1-3) tampil di layar idle dan baris glance dapat diubah.
 - [ ] **Pengaturan dasar** (V1-7) tersedia untuk mengatur nama dan tema custom.
