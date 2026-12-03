@@ -150,7 +150,7 @@ class HomeController(
         }
     }
 
-    internal val screens = ScreenHost({ buildPage(it) }, hostListener)
+    internal val screens: ScreenHost = ScreenHost({ screen: AstaScreen -> buildPage(screen) }, hostListener)
 
     private val settingsCallbacks = object : SettingsScreen.Callbacks {
         override fun onBack() = navigate(AstaScreen.HOME)
