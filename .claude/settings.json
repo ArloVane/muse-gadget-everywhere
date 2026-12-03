@@ -1,8 +1,10 @@
 {
   "permissions": {
     "allow": [
-      "Write(./PRD.md)",
       "Edit(./PRD.md)",
+      "Edit(./app/**)",
+      "Edit(./scripts/**)",
+      "Edit(./docs/**)",
       "Read",
       "Bash(git status:*)",
       "Bash(git diff:*)",

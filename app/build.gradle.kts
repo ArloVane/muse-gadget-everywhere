@@ -10,7 +10,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "ai.muse.gadgeteverywhere"
+        applicationId = "ai.asta.gadget"
         // 24 is the floor: Chaquopy needs 21+, and BLE peripheral stacks
         // before 24 are too buggy to pair against. Everything 26+ (channels,
         // startForegroundService) is runtime-gated in GadgetService.
