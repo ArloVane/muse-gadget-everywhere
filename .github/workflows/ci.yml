@@ -70,6 +70,28 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v3
 
+      # Stable debug key so debug APKs can update in place without
+      # uninstall / re-pairing. The PKCS12 is itself password-encrypted;
+      # it is stored base64-encoded at signing/asta-debug.p12.b64 and its
+      # password lives in the ASTA_KEYSTORE_PASSWORD repo secret. Absent
+      # secret or file = default Gradle debug key, exactly as before.
+      - name: Restore stable debug keystore
+        env:
+          ASTA_KEYSTORE_PASSWORD: ${{ secrets.ASTA_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$ASTA_KEYSTORE_PASSWORD" ] && [ -f signing/asta-debug.p12.b64 ]; then
+            base64 -d signing/asta-debug.p12.b64 > "$RUNNER_TEMP/asta-debug.p12"
+            {
+              echo "ASTA_KEYSTORE_FILE=$RUNNER_TEMP/asta-debug.p12"
+              echo "ASTA_KEYSTORE_PASSWORD=$ASTA_KEYSTORE_PASSWORD"
+              echo "ASTA_KEY_ALIAS=asta-debug"
+              echo "ASTA_KEY_PASSWORD=$ASTA_KEYSTORE_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "Stable debug keystore restored."
+          else
+            echo "No keystore secret/file; using default debug key."
+          fi
+
       - name: Compile and lint Android runtime
         run: ./gradlew -PmodernRuntime=${{ matrix.modern }} :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:lintDebug --no-daemon
 
