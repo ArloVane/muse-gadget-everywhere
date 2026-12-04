@@ -39,6 +39,19 @@ android {
             keyPassword = providers.environmentVariable("MUSE_RELEASE_KEY_PASSWORD").get()
         }
     }
+    // Stable debug key from CI secrets so debug APKs can be updated in place
+    // (no uninstall / re-pair). Unset or blank ASTA_KEYSTORE_FILE keeps the
+    // default Gradle debug key, so local and secret-less CI builds are unchanged.
+    val astaKeystore = providers.environmentVariable("ASTA_KEYSTORE_FILE").orNull?.takeIf { it.isNotBlank() }
+    if (astaKeystore != null) {
+        signingConfigs.getByName("debug") {
+            storeFile = file(astaKeystore)
+            storeType = "PKCS12"
+            storePassword = providers.environmentVariable("ASTA_KEYSTORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("ASTA_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("ASTA_KEY_PASSWORD").get()
+        }
+    }
     splits {
         abi {
             isEnable = providers.gradleProperty("splitApks").orNull == "true"

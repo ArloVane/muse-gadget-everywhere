@@ -32,6 +32,8 @@ class NativeMedia(private val context: Context, private val emit: (String, JSONO
     @Volatile private var speechJob = ""
     @Volatile private var speechParts = 1
     @Volatile private var speechFailed = false
+    @Volatile private var speechLanguage: String? = null
+    @Volatile private var speechLanguageFallback = false
 
     /** Sentence index of [id] within the current job ("<job>#<i>"), or null if not ours. */
     private fun speechPart(id: String): Int? {
@@ -152,8 +154,16 @@ class NativeMedia(private val context: Context, private val emit: (String, JSONO
         require(speechReady) { "TTS engine unavailable or still initializing; install a voice in Android settings" }
         val text = params.getString("text")
         require(text.isNotBlank() && text.length <= TextToSpeech.getMaxSpeechInputLength()) { "speech text is empty or too long" }
-        val locale = Locale.forLanguageTag(params.optString("language", Locale.getDefault().toLanguageTag()))
-        require((tts?.isLanguageAvailable(locale) ?: -1) >= TextToSpeech.LANG_AVAILABLE) { "requested TTS language is unavailable" }
+        val settings = ai.muse.gadgeteverywhere.asta.session.AstaSession.settings
+            ?: ai.muse.gadgeteverywhere.asta.settings.AstaSettings(ai.muse.gadgeteverywhere.asta.settings.AppSettingsStore(context))
+        val choice = ai.muse.gadgeteverywhere.asta.voice.SpeechLanguage.resolve(
+            explicit = if (params.has("language")) params.optString("language") else null,
+            configuredDefault = settings.ttsLanguage,
+            systemDefault = Locale.getDefault(),
+        ) { (tts?.isLanguageAvailable(it) ?: -1) >= TextToSpeech.LANG_AVAILABLE }
+        val locale = choice.locale
+        speechLanguage = locale.toLanguageTag()
+        speechLanguageFallback = choice.fallback
         val rate = params.optDouble("rate", 1.0)
         require(rate.isFinite() && rate in 0.5..2.0) { "rate must be 0.5..2.0" }
         tts?.language = locale
@@ -173,7 +183,8 @@ class NativeMedia(private val context: Context, private val emit: (String, JSONO
 
     fun speechStatus(): JSONObject = JSONObject().put("ready", speechReady).put("state", speechState)
         .put("job_id", speechJob).put("engine", tts?.defaultEngine ?: JSONObject.NULL)
-        .put("language", tts?.voice?.locale?.toLanguageTag() ?: JSONObject.NULL)
+        .put("language", tts?.voice?.locale?.toLanguageTag() ?: speechLanguage ?: JSONObject.NULL)
+        .put("language_fallback", speechLanguageFallback)
 
     fun stopSpeech(): JSONObject {
         tts?.stop()

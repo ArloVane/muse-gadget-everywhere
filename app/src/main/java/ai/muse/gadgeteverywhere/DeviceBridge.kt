@@ -212,6 +212,8 @@ class DeviceBridge(context: Context) {
             open(CameraActivity::class.java)
             JSONObject().put("state", "awaiting_user")
         }
+        in ai.muse.gadgeteverywhere.asta.commands.AstaCommands.NAMES ->
+            ai.muse.gadgeteverywhere.asta.commands.AstaCommands.dispatch(app, command, params)
         else -> error("unsupported native command")
     }
 

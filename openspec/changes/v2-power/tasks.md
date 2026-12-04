@@ -18,12 +18,12 @@ Semua butir di bagian ini butuh device (Pocophone F1) dan tidak boleh melewatkan
 
 ## 2. Infrastruktur & perbaikan v1.1
 
-- [ ] 2.1 Manifest `HomeActivity`: tambah filter MAIN + category HOME + DEFAULT (spec `home-launcher`); tes lint manifest
-- [ ] 2.2 `AstaSettings`: kunci baru `ttsLanguage` (default `id-ID`), `guest`, `proactive.*` + uji default dan pemulihan setelah restart
-- [ ] 2.3 `NativeMedia.speak`: bahasa bawaan dari `AstaSettings.ttsLanguage`, `language_fallback`, `speech.status` melapor bahasa terpakai + uji
-- [ ] 2.4 Kerangka `AstaCommands` (fasad) + satu cabang di `DeviceBridge.dispatch` + daftar `NAMES`
-- [ ] 2.5 `commands.py`: pola entri `SPECS` untuk perintah custom + tes Python validasi/katalog di `tests/`
-- [ ] 2.6 Utilitas `AtomicJsonFile` (tulis atomik + `.bak` + batas ukuran + pagar `workspaceFile`) dipakai semua berkas baru + uji
+- [x] 2.1 Manifest `HomeActivity`: tambah filter MAIN + category HOME + DEFAULT (spec `home-launcher`); tes lint manifest
+- [x] 2.2 `AstaSettings`: kunci baru `ttsLanguage` (default `id-ID`), `guest`, `proactive.*` + uji default dan pemulihan setelah restart
+- [x] 2.3 `NativeMedia.speak`: bahasa bawaan dari `AstaSettings.ttsLanguage`, `language_fallback`, `speech.status` melapor bahasa terpakai + uji
+- [x] 2.4 Kerangka `AstaCommands` (fasad) + satu cabang di `DeviceBridge.dispatch` + daftar `NAMES`
+- [x] 2.5 `commands.py`: pola entri `SPECS` untuk perintah custom + tes Python validasi/katalog di `tests/`
+- [x] 2.6 Utilitas `AtomicJsonFile` (tulis atomik + `.bak` + batas ukuran + pagar `workspaceFile`) dipakai semua berkas baru + uji
 - [ ] 2.7 Tambah tes JVM/Python baru ke CI bila belum tercakup; CI hijau (matrix universal + modern)
 
 ## 3. Perintah custom (custom-commands)

@@ -79,6 +79,43 @@ SPECS = {
 }
 
 
+_FIELD_TYPES = ("string", "integer", "number", "boolean", "object", "array")
+
+
+def custom_spec(description, required=None, optional=None, timeout=30000):
+    """Definition-time checked `spec` for Asta custom commands (v2).
+
+    Pattern for each custom command: one entry in CUSTOM_SPECS below, added in the
+    same change as its Kotlin handler registered in `AstaCommands`. A command in the
+    catalog without a handler would be advertised to Muse and then fail, so the
+    five v2 commands are added one by one with their handlers, not up front.
+    """
+    if not isinstance(description, str) or not description.strip() or not description.isascii():
+        raise ValueError("custom command needs a short English (ASCII) description")
+    required, optional = required or {}, optional or {}
+    if required.keys() & optional.keys():
+        raise ValueError("parameter cannot be both required and optional")
+    for key, f in {**required, **optional}.items():
+        if not (isinstance(f, dict) and f.get("type") in _FIELD_TYPES and f.get("description")):
+            raise ValueError(f"parameter {key}: needs a known type and a description")
+    if not isinstance(timeout, int) or isinstance(timeout, bool) or not 1000 <= timeout <= 120000:
+        raise ValueError("timeout_ms must be 1000..120000")
+    return spec(description, required, optional, timeout)
+
+
+def merge_custom(base, custom):
+    """Return base + custom; a custom name may never shadow an existing command."""
+    clash = sorted(base.keys() & custom.keys())
+    if clash:
+        raise ValueError("custom command shadows existing: " + ", ".join(clash))
+    return {**base, **custom}
+
+
+# Filled by tasks 3.x (glance.set, timer, note, quick_actions, mood), each with its handler.
+CUSTOM_SPECS = {}
+SPECS = merge_custom(SPECS, CUSTOM_SPECS)
+
+
 def catalog(developer=False):
     from androidtv.tv import TV_COMMAND_SPECS
     result = deepcopy({k: v for k, v in _BASE.items()

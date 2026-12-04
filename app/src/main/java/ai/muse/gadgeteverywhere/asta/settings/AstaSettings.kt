@@ -128,6 +128,37 @@ class AstaSettings(private val store: SettingsStore) {
         get() = section().optInt(K_SLEEP_AFTER, 15).let { if (it > 0) it else 15 }
         set(v) = update { it.put(K_SLEEP_AFTER, if (v > 0) v else 15) }
 
+    /** BCP-47 tag used by speech.say when the caller gives no language. Blank reads as the default. */
+    var ttsLanguage: String
+        get() = section().optString(K_TTS_LANG, DEFAULT_TTS_LANGUAGE).trim().ifEmpty { DEFAULT_TTS_LANGUAGE }
+        set(v) = update { it.put(K_TTS_LANG, v.trim().ifEmpty { DEFAULT_TTS_LANGUAGE }) }
+
+    /** Guest Mode (Pengaturan → Privasi): hides `private` content. Persisted. */
+    var guest: Boolean
+        get() = section().optBoolean(K_GUEST, false)
+        set(v) = update { it.put(K_GUEST, v) }
+
+    /** Per-event switches for the proactive engine (all on by default). */
+    var proactiveBriefing: Boolean
+        get() = proactiveFlag(P_BRIEFING)
+        set(v) = setProactiveFlag(P_BRIEFING, v)
+
+    var proactiveWinddown: Boolean
+        get() = proactiveFlag(P_WINDDOWN)
+        set(v) = setProactiveFlag(P_WINDDOWN, v)
+
+    var proactiveReminders: Boolean
+        get() = proactiveFlag(P_REMINDERS)
+        set(v) = setProactiveFlag(P_REMINDERS, v)
+
+    private fun proactiveFlag(key: String): Boolean =
+        section().optJSONObject(K_PROACTIVE)?.optBoolean(key, true) ?: true
+
+    private fun setProactiveFlag(key: String, value: Boolean) = update {
+        val p = it.optJSONObject(K_PROACTIVE) ?: JSONObject()
+        it.put(K_PROACTIVE, p.put(key, value))
+    }
+
     private fun fraction(key: String, default: Float): Float {
         val d = section().optDouble(key, default.toDouble())
         return if (d.isNaN()) default else d.toFloat().coerceIn(0f, 1f)
@@ -167,6 +198,13 @@ class AstaSettings(private val store: SettingsStore) {
         private const val K_QUIET_FOLLOW = "quietFollowDynamic"
         private const val K_QUIET_MANUAL = "quietManual"
         private const val K_SLEEP_AFTER = "sleepAfterMin"
+        private const val K_TTS_LANG = "ttsLanguage"
+        private const val K_GUEST = "guest"
+        private const val K_PROACTIVE = "proactive"
+        private const val P_BRIEFING = "briefing"
+        private const val P_WINDDOWN = "winddown"
+        private const val P_REMINDERS = "reminders"
+        const val DEFAULT_TTS_LANGUAGE = "id-ID"
 
         private val ALL_DAYS: Set<DayOfWeek> = DayOfWeek.values().toSet()
         private val DEFAULT_MANUAL = ManualRange(startMin = 1380, endMin = 420, days = ALL_DAYS)
