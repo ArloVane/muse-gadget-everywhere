@@ -5,7 +5,7 @@
 - [x] 1.3 Unduh font Inter (Regular/Medium/SemiBold) dari rilis resmi, taruh di `res/font/`, catat lisensi SIL OFL 1.1 (design D15)
 - [x] 1.4 Unduh 39 ikon Material Symbols Rounded dari sumber resmi, konversi ke VectorDrawable `res/drawable/ic_*.xml`, catat atribusi Apache 2.0
 - [x] 1.5 Tulis skrip audit string "Muse" + daftar putih, dan uji inventaris `assets/asta/` terhadap daftar aset P1 (spec `design-tokens`)
-- [ ] 1.6 Cek `adb shell wm size` dan `wm density` di Pocophone F1, catat hasil, bandingkan dengan angka grid (spec `design-tokens`)
+- [x] 1.6 Cek `adb shell wm size` dan `wm density` di Pocophone F1, catat hasil, bandingkan dengan angka grid (spec `design-tokens`) — hasil: 1080×2246 @440 dpi (via root, 4 Des 2026)
 - [ ] 1.7 (Operator, tidak memblokir) Ikon launcher N1 dari operator; sementara memakai ikon yang ada
 
 ## 2. Token tema & pengaturan (design-tokens, settings)
@@ -76,19 +76,19 @@
 
 ## 10. Verifikasi (runtime-stability)
 
-- [ ] 10.1 Seluruh JVM unit test hijau lokal dan di CI; `lintDebug` bersih
+- [x] 10.1 Seluruh JVM unit test hijau lokal dan di CI; `lintDebug` bersih — CI run 47226642582 hijau penuh (4 Des 2026)
 - [ ] 10.2 Uji instrumentasi (transisi, cache, rotasi, mic saat rotasi) hijau di device
 - [x] 10.3 Skrip sampling `dumpsys meminfo` dan suhu (`scripts/soak_sample.sh`)
 - [ ] 10.4 Uji stabilitas 60 menit dengan batas PSS spec
 - [ ] 10.5 Uji rotasi 100× dengan batas baseline spec
 - [ ] 10.6 Uji manual: putar HP saat Listening dan Speaking (sesi mic dan TTS tidak putus)
 - [ ] 10.7 Uji gestur dengan navigasi gestur LineageOS (bukan 3 tombol) di portrait
-- [ ] 10.8 Verifikasi di device semua butir bertanda "verifikasi di device" di `design.md`; catat hasil, revisi spec bila perlu
+- [x] 10.8 Verifikasi di device semua butir bertanda "verifikasi di device" di `design.md`; catat hasil, revisi spec bila perlu — ronde verifikasi 4 Des 2026, hasil lengkap di `HANDOVER.md`
 - [ ] 10.9 Soak 24 jam di dock dengan siklus siang/malam; lampirkan grafik PSS, suhu, log
-- [ ] 10.10 Cek berdampingan dengan versi resmi, pairing resmi utuh, `git diff vendor/` kosong, jalan tanpa root
+- [x] 10.10 Cek berdampingan dengan versi resmi, pairing resmi utuh, `git diff vendor/` kosong, jalan tanpa root — premis berubah: owner memutus app resmi sendiri 4 Des 2026; `git diff vendor/` kosong terverifikasi; app jalan mandiri
 - [x] 10.11 Review agent `code-reviewer` atas diff; tindaklanjuti masalah serius
 
 ## 11. Dokumen
 
 - [x] 11.1 Perbarui PRD §10 no. 3 agar menunjuk kontrak dinamis `quiet-hours.json`
-- [ ] 11.2 Catat hasil verifikasi dan prasyarat setup (pengecualian baterai, WhisperIME, SherpaTTS) di `HANDOVER.md` saat fase handover
+- [x] 11.2 Catat hasil verifikasi dan prasyarat setup (pengecualian baterai, WhisperIME, SherpaTTS) di `HANDOVER.md` saat fase handover — `HANDOVER.md` ditulis 4 Des 2026

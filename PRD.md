@@ -105,9 +105,11 @@ Kriteria sukses:
 - [ ] Minimal **5 perintah custom** terdaftar dan terbukti jalan di device (uji nyata, bukan hanya unit test): `glance.set`, `timer`, `note`, `quick_actions`, `mood` (K7).
 - [ ] Minimal **3 jenis event proaktif** terpicu sesuai kondisinya: briefing pagi adaptif, wind-down tidur, pengingat tagihan & langganan (K7), dengan batas frekuensi agar tidak mengganggu (tidak aktif pada Jam Tenang).
 - [ ] Konten keuangan/pesan (mis. pengingat tagihan) hanya tampil di layar bila mode tamu sudah tersedia (K9).
-- [ ] Loop suara penuh (`voice.listen` → respons → TTS SherpaTTS `id_ID`) berhasil ≥ 9 dari 10 percobaan berturut-turut di ruangan tenang.
-- [ ] Latensi dari akhir ucapan sampai suara jawaban mulai: dicatat; target ditetapkan di OpenSpec setelah pengukuran awal.
+- [ ] Loop suara penuh (rekam `voice.record` → STT cloud lewat Muse → jawaban → TTS SherpaTTS `id_ID`) berhasil ≥ 9 dari 10 percobaan berturut-turut di ruangan tenang dengan internet.
+- [ ] Latensi: **p50 ≤ 4 detik hanya untuk pengumuman lokal**; mode cloud memakai budget sendiri yang angkanya diisi dari hasil spike S3 (lihat §12.2; belum berangka sampai spike selesai).
 - [ ] Soak 24 jam dengan event proaktif aktif: nol crash/ANR.
+
+Rincian gelombang pertama v2 (scope terkunci, kriteria terukur per fitur, non-goals): **§12**.
 
 ## 6. Karakter: Asta (K4)
 
@@ -161,7 +163,7 @@ Catatan: mitigasi ini bergantung pada kedua app tetap terpasang dan terpilih seb
 | Animasi terus-menerus 24/7 di Pocophone F1 | Panas, baterai kembung, burn-in | Batasi FPS, mode redup malam, pantau suhu; soak test; dock dengan pengisian terbatas bila perlu |
 | Foreground service dimatikan sistem (battery optimization LineageOS) | Gadget mati diam-diam | Dokumentasikan pengecualian baterai di setup; uji soak |
 | Kualitas aset hasil generate operator tidak konsisten antar gambar | Karakter terlihat berbeda-beda | Daftar aset memuat acuan character sheet K4 dan ruang konsistensi; operator memilih sebelum masuk repo |
-| Akurasi/latensi Whisper di HP lama (SoC Snapdragon 845) | Loop suara lambat | Ukur latensi di v2; pilih ukuran model sesuai hasil |
+| Akurasi/latensi Whisper di HP lama (SoC Snapdragon 845) | Loop suara lambat | **Diganti keputusan 4 Des 2026:** STT jalan di cloud (Whisper Large v3 Turbo di Muse), bukan di HP; WhisperIME hanya cadangan manual. Risiko baru: latensi/WER cloud → spike S3 |
 | Ketergantungan pada layanan cloud Meta di luar kendali | Fitur bisa berubah/berhenti | Di luar kendali project; catat sebagai asumsi |
 
 ## 10. Pertanyaan terbuka
@@ -169,7 +171,7 @@ Catatan: mitigasi ini bergantung pada kedua app tetap terpasang dan terpilih seb
 1. Apakah SDK/cloud menerima `applicationId` selain yang resmi untuk pairing? (diuji di Fondasi)
 2. ~~Daftar 5 perintah custom dan 3 event proaktif pertama~~ — **terjawab 4 Des 2026 (K7).**
 3. Jam tenang (tanpa event proaktif/suara): fitur sudah masuk v1 (K6). **Rentang waktunya tidak lagi satu angka tetap:** jendela dinamis dikirim lewat berkas kontrak `workspace/asta/quiet-hours.json` (kedaluwarsa 7 hari, lalu jatuh ke rentang manual di Pengaturan); detail di `openspec/changes/v1-karakter/specs/quiet-hours/spec.md`. Yang masih terbuka hanya **nilai default rentang manual** (placeholder 23:00–07:00 menunggu keputusan pemilik).
-4. Target latensi loop suara yang dianggap nyaman, setelah pengukuran awal.
+4. ~~Target latensi loop suara~~ — **terjawab 4 Des 2026:** p50 ≤ 4 detik (§12.3); dieskalasi ke operator bila pengukuran baseline menunjukkan waktu cloud saja sudah di atas anggaran.
 5. Perlu varian tema (mis. siang/malam) atau satu tema saja untuk v1?
 6. Apakah versi `universal` dan `modern` dari matrix CI sama-sama dibutuhkan untuk Asta, atau cukup satu untuk device target?
 
@@ -179,3 +181,61 @@ Catatan: mitigasi ini bergantung pada kedua app tetap terpasang dan terpilih seb
 2. Design system → daftar kebutuhan aset → operator generate aset.
 3. OpenSpec untuk Fondasi (lalu v1, v2).
 4. Rencana eksekusi (superpowers `writing-plans`), TDD, verifikasi di device, review, deploy atas persetujuan operator.
+
+---
+
+## 12. v2 Power — gelombang pertama (ditulis 4 Desember 2026)
+
+Bagian ini memperinci §5 "v2 Power" untuk gelombang pertama. Letaknya di dokumen ini (bukan `docs/PRD-v2.md`) karena aturan project menetapkan PRD sebagai **satu-satunya** dokumen "apa & kenapa"; file kedua akan menggandakan sumber kebenaran. Spec teknis: `openspec/changes/v2-power/`; urutan kerja: `docs/IMPLEMENTATION-PLAN-v2.md`. Dasar scope: `docs/FEATURE-PROPOSAL.md` dan keputusan K6–K10.
+
+### 12.1 Scope gelombang ini (terkunci)
+
+1. **Lima perintah custom** (K7): `glance.set`, `timer`, `note`, `quick_actions`, `mood`. Layar Alat (E) yang di v1 berupa keadaan kosong kini terisi oleh `quick_actions` dan catatan.
+2. **Proactive Engine + tiga event pertama** (K7): briefing pagi adaptif, wind-down tidur, pengingat tagihan & langganan. Arsitektur **hybrid**: penjadwalan dan perilaku di app, konten dari Muse lewat berkas kontrak JSON di workspace (pola `quiet-hours.json`). Menghormati Jam Tenang (jendela 120 detik setelah interaksi pemilik).
+3. **Mode Tamu minimal** — diturunkan dari K9 ("mode tamu wajib ada sebelum konten keuangan/pesan tampil"): satu saklar di Pengaturan + chip status; tanpa QR Wi-Fi atau layar tamu penuh.
+4. **Voice loop Indonesia (diamendemen 4 Des 2026, keputusan owner)**: **semua** percakapan suara memakai STT cloud lewat Muse — app merekam (`voice.record`) → Muse mengambil file → Muse mentranskrip (Whisper Large v3 Turbo, faster-whisper di mesin Muse) → Muse menjawab → app bicara (SherpaTTS `id_ID`). Alasan: akurasi model besar jauh di atas Whisper Small lokal untuk Bahasa Indonesia. Router hybrid lokal/cloud **dibatalkan**; WhisperIME menjadi saklar cadangan manual di Pengaturan (bukan jalur otomatis). Gadget adalah thin client: **tanpa internet percakapan suara mati total** di mode apa pun; yang tetap hidup offline hanya perilaku lokal (jam/Home, Mode Malam, timer lokal, kartu dari berkas tersinkron terakhir, pengumuman TTS offline). Bahasa TTS bawaan `id-ID` (perbaikan v1.1).
+5. **Dua spike kelayakan sebagai gerbang scope, dikerjakan paling awal** (spike ketiga, S3 STT cloud, bukan gerbang scope melainkan pengisi budget latensi voice loop — lihat §12.2): (a) `NotificationListenerService` di LineageOS 22.2 → menentukan **Jembatan Notifikasi** dan **event proaktif ke-4 "notif penting"** (hanya masuk scope bila lolos); (b) OCR aksara Jepang lewat `vision.analyze` → menentukan **Vision Lens** (hanya masuk scope bila lolos).
+6. **Perbaikan v1.1 yang dilipat**: Asta dapat dipilih sebagai launcher default (category HOME + DEFAULT).
+
+### 12.2 Kriteria sukses terukur per fitur
+
+Semua harus dibuktikan **di device target** (bukan hanya tes otomatis) kecuali dinyatakan lain.
+
+| Fitur | Kriteria terukur |
+|---|---|
+| `glance.set` | Teks tampil di kartu glance ≤ 5 detik setelah perintah; teks > 80 karakter ditolak; `private:true` tersembunyi saat Mode Tamu. |
+| `timer` | Berbunyi dalam ±1 detik dari target pada timer 2 dan 10 menit; bertahan setelah proses dimatikan paksa (berbunyi sekali "terlambat" bila lewat ≤ 10 menit); bunyi + ucapan "Timer … selesai"; tetap berbunyi saat Jam Tenang; maks 5 timer. |
+| `note` | Catatan tersimpan, tampil di E → Catatan, bertahan setelah restart; catatan ke-21 menggeser yang tertua; berkas rusak tidak ditimpa diam-diam. |
+| `quick_actions` | ≤ 4 tombol dari Muse tampil di E (landscape + portrait); ketukan mengirim `quick_action.tapped` dan sampai ke Muse; 5 tombol ditolak. |
+| `mood` | Pose berpindah ≤ 500 ms, kembali idle saat TTL habis; tidak menimpa LISTENING/SPEAKING; nilai tak dikenal ditolak. Hanya 5 ekspresi dari aset P1 (ekspresi baru = aset P2, PRD §7). |
+| Kelima perintah | Ada di `device.capabilities.commands`; masing-masing terbukti dipanggil dari **Muse cloud** minimal sekali dan dari klien lokal. |
+| Briefing pagi | Muncul pada "bangun" (sentuhan pertama setelah Jam Tenang, atau akhir Jam Tenang), sekali per `id`, tidak lagi setelah restart; basi > 18 jam tidak muncul; suara hanya bila pemilik hadir. |
+| Wind-down | Dimulai `lead` menit (default 30) sebelum jendela Jam Tenang berikutnya ± 30 detik; tunda maks 2×; dilewati bila sudah Jam Tenang. |
+| Pengingat tagihan | Tepat pada H-n pukul 10:00 (default), sekali per slot, digabung bila bersamaan; nol tampilan/suara saat Mode Tamu aktif. |
+| Penjaga frekuensi | ≤ 6 pengiriman proaktif/hari, jeda ≥ 10 menit; nol suara proaktif saat Jam Tenang tanpa interaksi; setelah Jam Tenang tertahan → satu kartu ringkasan. |
+| Mode Tamu | Chip tampil ≤ 1 detik, persisten setelah restart, nol konten privat tampil/terucap. |
+| Voice loop (STT cloud untuk semua suara) | ≥ 9 dari 10 percobaan berturut-turut sukses di ruangan tenang dengan internet. **Target 4 detik dicabut dari mode cloud**: p50 ≤ 4 detik berlaku hanya untuk pengumuman lokal (pemicu lokal → TTS mulai, ≥ 20 pengumuman). Latensi cloud dinilai terhadap **budget hasil spike S3** — *belum berangka; diisi dari pengukuran kirim+transkrip ujung-ke-ujung dan WER kasar vs WhisperIME Small (tasks 1.11–1.13), jangan dikarang* — dengan laporan per tahap (rekam / kirim / transkrip+jawaban di Muse / TTS). WhisperIME = saklar cadangan manual di Pengaturan (default mati, tanpa router otomatis). Tanpa internet, percakapan suara mati; perilaku lokal tetap hidup. |
+| TTS default | `speech.say` tanpa `language` berbicara id-ID; bila id-ID tak terpasang → jatuh ke bahasa sistem dengan penanda `language_fallback`. |
+| Launcher | "Asta" muncul di pemilih launcher; tombol Home mengembalikan ke layar A tanpa memutus sesi. |
+| Soak | 24 jam dengan engine proaktif, timer, dan percakapan sesekali: nol crash/ANR, memori tidak naik terus-menerus. |
+| **Bersyarat — Jembatan Notifikasi (S1)** | Spike lolos bila izin dapat diberikan pada APK sideload tanpa root, terhubung setelah reboot/pembaruan, ≥ 3 sumber diterima ≤ 2 detik, bertahan ≥ 24 jam. Bila lolos: allowlist kosong = nol event; event ke-4 maks 3 kartu/jam, tanpa isi, tanpa suara. |
+| **Bersyarat — Vision Lens (S2)** | Spike lolos bila CER ≤ 15% (cetak horizontal, ≥ 20 foto nyata), p95 ≤ 5 detik di 2048 px, APK naik ≤ 25 MB, offline. Bila lolos: Lens di E, hasil hanya dikirim ke Muse setelah ketukan "Tanya Asta". |
+
+### 12.3 Keputusan produk yang diambil di PRD v2 ini (dapat diubah Asta)
+
+Bukan K-nomor baru; semuanya konstanta yang bisa diganti tanpa mengubah struktur: tick penjadwal 30 detik, batas 6 pengiriman/hari, jeda 10 menit, jam pengingat default 10:00, lead wind-down 30 menit, TTL `mood` 120 detik, maks 5 timer, ≤ 20 catatan, target latensi p50 ≤ 4 detik (hanya pengumuman lokal; budget cloud menunggu spike S3).
+
+### 12.4 Non-goals gelombang ini
+
+Tangan Muse (F-3, bonus paling akhir; tetap K10), Gym Companion (V2-9), Mode Mandiri (V2-13), Penjaga Gadget (V2-14), wake word (F-2), Frame/slideshow (V2-16), Now Playing & Sudut K-pop (V2-10), tile Rumah (V2-11), Inbox (B) dan Hari Ini (C) berisi data, layar tamu penuh + QR Wi-Fi (F-8), Mode Sensei (F-1), ekspresi avatar baru, perubahan SDK. Event ke-4 dan Vision Lens **di luar scope sampai spike masing-masing lolos**.
+
+### 12.5 Risiko khusus gelombang ini
+
+| Risiko | Mitigasi |
+|---|---|
+| Kunci debug CI berubah tiap run → memperbarui APK di device = uninstall + pairing ulang + berkas workspace hilang | Pasang dalam batch; usulan kunci debug stabil dari rahasia CI (butuh persetujuan operator); lihat `docs/IMPLEMENTATION-PLAN-v2.md` |
+| Cloud Muse menolak nama perintah baru / tanpa titik | Probe katalog di awal (tasks 1.10); nama dikunci di satu konstanta |
+| Latensi STT cloud belum diketahui / audio keluar dari device | Spike S3 mengisi budget latensi dan WER; eskalasi ke operator bila di luar budget, bukan pelonggaran diam-diam; indikator rekam, batas durasi, dan hapus otomatis (K9) |
+| Tanpa internet, percakapan suara mati total (thin client) | Dinyatakan terbuka; pesan galat jujur; perilaku lokal tetap hidup; tidak ada klaim fallback offline untuk percakapan |
+| Tick proaktif dimatikan Doze/baterai LineageOS | Uji di device + cadangan `AlarmManager`; soak 24 jam |
+| Konten keuangan terlihat tamu | Mode Tamu wajib dan menunda (bukan membuang) |
