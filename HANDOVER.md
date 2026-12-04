@@ -2,7 +2,7 @@
 
 Status: **v1 selesai dibangun, CI hijau, terpasang, dan terverifikasi di device** (4 Des 2026).
 Device: Pocophone F1 (beryllium), LineageOS 22.2 (Android 15, SDK 35), display 1080×2246 @440 dpi.
-App: `ai.asta.gadget`, nama launcher "Asta", terdaftar di Muse sebagai device `homelink-b4c73c` (37 perintah, termasuk `system.run` saat trusted developer mode aktif).
+App: `ai.asta.gadget`, nama launcher "Asta", terdaftar di Muse sebagai device gadget F1 (37 perintah, termasuk `system.run` saat trusted developer mode aktif).
 
 ## Hasil verifikasi di device (4 Des 2026, dari screenshot asli)
 
