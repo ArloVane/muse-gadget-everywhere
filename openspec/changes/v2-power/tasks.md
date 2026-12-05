@@ -70,19 +70,19 @@ Semua butir di bagian ini butuh device (Pocophone F1) dan tidak boleh melewatkan
 
 Catatan amendemen: router hybrid lokal/cloud dibatalkan (tidak ada task router; versi lama tidak punya task router terpisah, dan 5.1–5.9 lama yang berbasis STT lokal diganti pipeline rekam→cloud). Hasil spike S3 (1.11–1.13) harus ada sebelum 5.9.
 
-- [ ] 5.1 `LatencyTrace` murni (penanda T0–T5, kolom `mode` cloud|lokal, selisih, baris CSV, batas 500 baris, tanpa transkrip/path) + uji
-- [ ] 5.2 `VoiceRecorder`: Opus/OGG mono 16 kHz, `max_seconds` 1–30, berkas di `workspace/voice/`, metadata (durasi, ukuran), retensi 10 menit/maks 3 berkas, batal/selesai + uji bagian murni (batas, penamaan, retensi, metadata)
-- [ ] 5.3 Perintah `voice.record`: entri `SPECS` (validasi `max_seconds`) + cabang `AstaCommands`; indikator rekam K9 pada frame pertama; penolakan (izin, sedang merekam, mic dipakai, Jam Tenang tanpa interaksi) + uji
-- [ ] 5.4 Putaran percakapan: ketuk avatar/mic → rekam → event `voice.audio` (`notify:true`, hanya path+metadata) → overlay Thinking sampai `speech.say` pertama → SPEAKING; galat jujur (tanpa koneksi Muse, izin ditolak, rekaman kosong/<300 ms, jawaban 30 dtk) + tombol "ulang" + uji
-- [ ] 5.5 Pasang penanda: `VoiceRecorder` (T0, T1), emit `voice.audio` (T2), deteksi `file.read` pertama atas path rekaman (T3, opsional), `DeviceBridge speech.say` (T4), `NativeMedia onStart` (T5); penanda mode lokal sesuai definisi v1
-- [ ] 5.6 Ambil berkas CSV lewat `adb`/Panel Kontrol; skrip ringkas p50/p95 per tahap dan per mode (`scripts/voice_latency_summary.py`)
-- [ ] 5.7 Pengaturan → Suara: bahasa TTS (default id-ID); status baca-saja (SherpaTTS, koneksi Muse, izin mic, WhisperIME opsional)
-- [ ] 5.8 Saklar cadangan WhisperIME di Pengaturan → Suara: toggle (default mati, persisten) + label cadangan manual + satu percabangan ke jalur v1 (`SpeechListener` → `voice.text`, `mode=lokal`); tanpa router otomatis + uji
+- [x] 5.1 `LatencyTrace` murni (penanda T0–T5, kolom `mode` cloud|lokal, selisih, baris CSV, batas 500 baris, tanpa transkrip/path) + uji
+- [x] 5.2 `VoiceRecorder`: Opus/OGG mono 16 kHz, `max_seconds` 1–30, berkas di `workspace/voice/`, metadata (durasi, ukuran), retensi 10 menit/maks 3 berkas, batal/selesai + uji bagian murni (batas, penamaan, retensi, metadata)
+- [x] 5.3 Perintah `voice.record`: entri `SPECS` (validasi `max_seconds`) + cabang `AstaCommands`; indikator rekam K9 pada frame pertama; penolakan (izin, sedang merekam, mic dipakai, Jam Tenang tanpa interaksi) + uji
+- [x] 5.4 Putaran percakapan: ketuk avatar/mic → rekam → event `voice.audio` (`notify:true`, hanya path+metadata) → overlay Thinking sampai `speech.say` pertama → SPEAKING; galat jujur (tanpa koneksi Muse, izin ditolak, rekaman kosong/<300 ms, jawaban 30 dtk) + tombol "ulang" + uji
+- [x] 5.5 Pasang penanda: `VoiceRecorder` (T0, T1), emit `voice.audio` (T2), deteksi `file.read` pertama atas path rekaman (T3, opsional), `DeviceBridge speech.say` (T4), `NativeMedia onStart` (T5); penanda mode lokal sesuai definisi v1
+- [x] 5.6 Ambil berkas CSV lewat `adb`/Panel Kontrol; skrip ringkas p50/p95 per tahap dan per mode (`scripts/voice_latency_summary.py`) — sesi F: skrip + petunjuk `adb` di docstring; ambil lewat Panel Kontrol tidak dibangun
+- [x] 5.7 Pengaturan → Suara: bahasa TTS (default id-ID); status baca-saja (SherpaTTS, koneksi Muse, izin mic, WhisperIME opsional)
+- [x] 5.8 Saklar cadangan WhisperIME di Pengaturan → Suara: toggle (default mati, persisten) + label cadangan manual + satu percabangan ke jalur v1 (`SpeechListener` → `voice.text`, `mode=lokal`); tanpa router otomatis + uji
 - [ ] 5.9 Pengukuran baseline cloud ≥ 20 percakapan terhadap budget hasil spike; putuskan: lanjut / eskalasi bila di luar budget
 - [ ] 5.10 Penyetelan terukur (ambang hening, bitrate/ukuran berkas, kalimat pertama lebih dulu, pra-pemanasan TTS) hanya atas dasar data baseline
 - [ ] 5.11 Uji keberhasilan: 10 percobaan berturut-turut (≥ 9 sukses), 20 percakapan cloud terhadap budget spike, dan 20 pengumuman lokal (p50 ≤ 4000 ms); hasil dicatat
 - [ ] 5.12 Uji tanpa internet: percakapan ditolak jujur tanpa merekam, saklar cadangan tidak memulihkan percakapan, dan perilaku lokal (jam/Home, Mode Malam, timer lokal, kartu berkas tersinkron, TTS offline) tetap hidup
-- [ ] 5.13 Dokumen prasyarat setup (internet + Muse, model faster-whisper Large v3 Turbo di sisi Muse, SherpaTTS id_ID, izin mic, pengecualian baterai, WhisperIME opsional, langkah ganti launcher default)
+- [x] 5.13 Dokumen prasyarat setup (internet + Muse, model faster-whisper Large v3 Turbo di sisi Muse, SherpaTTS id_ID, izin mic, pengecualian baterai, WhisperIME opsional, langkah ganti launcher default)
 
 ## 6. Jembatan Notifikasi (BERSYARAT — hanya bila S1 lolos; jika GAGAL, hapus bagian ini di 1.9)
 

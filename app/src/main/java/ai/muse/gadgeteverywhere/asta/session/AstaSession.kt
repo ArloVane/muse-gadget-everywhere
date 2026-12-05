@@ -151,6 +151,21 @@ object AstaSession {
      */
     @Volatile var wakeHook: (() -> Unit)? = null
 
+    /**
+     * v2 voice loop (spec voice-loop): the honest reason of a voice-turn ERROR (no Muse connection,
+     * empty recording, no answer in 30 s, ...). Non-null only while that ERROR is shown; it takes
+     * precedence over [errorCause] in the error card, which then also offers "Ulang".
+     */
+    @Volatile var voiceError: ai.muse.gadgeteverywhere.asta.voice.VoiceError? = null
+        private set
+
+    /**
+     * v2: returns true to hold a machine timeout while the voice loop owns the clock (recording up
+     * to 30 s holds LISTENING; waiting for `speech.say` holds THINKING until the loop's own 30 s
+     * no-answer timer). Null = never held (v1 behaviour).
+     */
+    @Volatile var timeoutHold: ((TimeoutKind) -> Boolean)? = null
+
     val quietGate: QuietGate = QuietGate(
         nowMs = { System.currentTimeMillis() },
         isQuiet = { isQuietNow() },
@@ -168,6 +183,7 @@ object AstaSession {
     val connected: Boolean? get() = lastConnected
 
     private const val GATE_WATCH_MS = 5_000L
+    private const val HOLD_RECHECK_MS = 1_000L
     private const val NEVER_INTERACTED = Long.MIN_VALUE / 2
 
     /** Production entry point: GadgetApplication.onCreate. Idempotent. */
@@ -178,6 +194,8 @@ object AstaSession {
         initCore(HandlerTimers(), LooperPoster())
         // v2 timers: restored from timers.json at every process start (task 3.4).
         ai.muse.gadgeteverywhere.asta.commands.AstaTimers.init(context.applicationContext)
+        // v2 voice loop: recorder retention, latency log, timeout holds (tasks 5.2-5.5).
+        ai.muse.gadgeteverywhere.asta.voice.VoiceTurns.init(context.applicationContext)
     }
 
     /** Injectable core (timers and main-thread hop); [init] uses the real ones. */
@@ -270,8 +288,44 @@ object AstaSession {
         }
     }
 
+    /**
+     * v2 recorder turn: enter LISTENING like [startListening] but without the v1 recognizer (the
+     * voice loop drives the mic). Main thread. Returns true when LISTENING was entered.
+     */
+    fun beginRecording(): Boolean {
+        if (machine.state == AvatarState.SLEEP) process(AvatarEvent.Interaction) // wake first
+        if (machine.state == AvatarState.LISTENING) return false // v1 recognizer or another recording
+        process(AvatarEvent.MicStarted)
+        return machine.state == AvatarState.LISTENING
+    }
+
+    /** v2 recorder turn ended: to THINKING (audio sent to Muse) or back to IDLE. Main thread. */
+    fun endRecording(toThinking: Boolean) {
+        if (machine.state != AvatarState.LISTENING) return
+        process(if (toThinking) AvatarEvent.SpeechResult else AvatarEvent.Cancelled)
+    }
+
+    /** v2 recorder: mic level for the listening strip (same path as v1 recognizer RMS). Thread-safe. */
+    fun level(rms: Float) {
+        poster.runOnMain { for (o in observers) safely { o.onLevel(rms) } }
+    }
+
+    /** v2 voice loop: show the honest error [e] (red card + "Ulang"). Thread-safe. */
+    fun failVoice(e: ai.muse.gadgeteverywhere.asta.voice.VoiceError) {
+        poster.runOnMain {
+            voiceError = e
+            process(AvatarEvent.RecognizerError)
+        }
+    }
+
+    /** "Ulang" on the error card: leave ERROR now (same path as its hold timer). Main thread. */
+    fun dismissError() {
+        if (machine.state == AvatarState.ERROR) process(AvatarEvent.Timeout(TimeoutKind.ERROR))
+    }
+
     private fun onSpeechOutcome(outcome: SpeechOutcome) {
         poster.runOnMain {
+            if (outcome !is SpeechOutcome.Level && outcome !is SpeechOutcome.Text) voiceError = null
             when (outcome) {
                 is SpeechOutcome.Level -> for (o in observers) safely { o.onLevel(outcome.rms) }
                 is SpeechOutcome.Text -> process(AvatarEvent.SpeechResult)
@@ -317,19 +371,30 @@ object AstaSession {
     }
 
     private fun process(e: AvatarEvent) {
-        if (e is AvatarEvent.TtsError) errorCause = ErrorCause.SPEECH_OUTPUT
+        if (e is AvatarEvent.TtsError) { errorCause = ErrorCause.SPEECH_OUTPUT; voiceError = null }
         for (fx in machine.onEvent(e)) {
             when (fx) {
                 is AvatarEffect.StateChanged -> {
+                    if (fx.from == AvatarState.ERROR) voiceError = null
                     // Leaving LISTENING for anything but THINKING (timeout, error, cancel): stop the mic.
                     if (fx.from == AvatarState.LISTENING && fx.to != AvatarState.THINKING) safely { speech?.cancel() }
                     for (o in observers) safely { o.onAvatarState(fx.from, fx.to) }
                 }
-                is AvatarEffect.Schedule ->
-                    timers.schedule(fx.kind, fx.delayMs) { process(AvatarEvent.Timeout(fx.kind)) }
+                is AvatarEffect.Schedule -> scheduleTimeout(fx.kind, fx.delayMs)
                 is AvatarEffect.Cancel -> timers.cancel(fx.kind)
                 is AvatarEffect.PoseChanged -> for (o in observers) safely { o.onPose(fx.to) }
             }
+        }
+    }
+
+    /**
+     * Machine timeout; while [timeoutHold] holds it, it is re-checked every [HOLD_RECHECK_MS]
+     * instead of being dropped, so a held state can never get stuck once the hold ends.
+     */
+    private fun scheduleTimeout(kind: TimeoutKind, delayMs: Long) {
+        timers.schedule(kind, delayMs) {
+            if (timeoutHold?.let { hold -> hold(kind) } == true) scheduleTimeout(kind, HOLD_RECHECK_MS)
+            else process(AvatarEvent.Timeout(kind))
         }
     }
 
@@ -381,5 +446,7 @@ object AstaSession {
         cardHost = null
         interactionHook = null
         wakeHook = null
+        voiceError = null
+        timeoutHold = null
     }
 }

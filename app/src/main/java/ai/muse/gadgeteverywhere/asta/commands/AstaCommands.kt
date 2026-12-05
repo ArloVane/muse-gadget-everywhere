@@ -49,6 +49,18 @@ object AstaCommands {
     /** Command names routed here; read by `DeviceBridge.dispatch`. */
     val NAMES: Set<String> get() = router.names
 
+    /**
+     * v2 voice loop (task 5.3): commands that block for a user-visible duration. They cannot run
+     * inside `DeviceBridge.onMain` (8 s main-thread budget), so `DeviceBridge.invoke` routes them
+     * here on its Python worker thread; they hop to main themselves for UI/recorder work.
+     */
+    val WORKER_NAMES: Set<String> = setOf(ai.muse.gadgeteverywhere.asta.voice.VoiceRecordPolicy.NAME)
+
+    fun dispatchWorker(app: Context, command: String, params: JSONObject): JSONObject = when (command) {
+        ai.muse.gadgeteverywhere.asta.voice.VoiceRecordPolicy.NAME -> ai.muse.gadgeteverywhere.asta.voice.VoiceTurns.record(params)
+        else -> error("unsupported native command")
+    }
+
     /** Local card length for "Catatan disimpan" (spec: ≤ 6 s). */
     const val NOTE_CARD_S = 6
     const val NOTE_SAVED = "Catatan disimpan"

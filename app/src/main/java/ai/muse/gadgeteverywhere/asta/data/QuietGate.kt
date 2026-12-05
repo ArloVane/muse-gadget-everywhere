@@ -20,4 +20,14 @@ class QuietGate(
             throw IllegalStateException("quiet_hours")
         }
     }
+
+    /**
+     * v2 `voice.record` (spec voice-loop): the microphone follows the same rule as proactive output
+     * — during quiet hours only within [exemptMs] of an owner interaction. Throws "quiet_hours".
+     */
+    fun checkRecording() {
+        if (isQuiet() && nowMs() - lastUserInteractionMs() > exemptMs) {
+            throw IllegalStateException("quiet_hours")
+        }
+    }
 }

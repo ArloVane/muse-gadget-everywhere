@@ -145,6 +145,20 @@ CUSTOM_SPECS = {
 }
 SPECS = merge_custom(SPECS, CUSTOM_SPECS)
 
+# v2 voice loop (tasks 5.3-5.4, spec voice-loop, D17). Kept apart from the five custom commands
+# above. Handler: AstaCommands.WORKER_NAMES (runs on the worker thread; records up to 30 s).
+# The result carries a workspace path + metadata only; Muse fetches the audio with file.read.
+VOICE_SPECS = {
+    "voice.record": custom_spec(
+        "Record the microphone to a workspace OGG/Opus file (mono, 16 kHz) while a visible red "
+        "recording indicator shows; returns path and metadata, fetch the audio with file.read. "
+        "Refused without mic permission, while another recording runs, when the mic is busy, or "
+        "in quiet hours without recent owner interaction. Files are deleted after 10 minutes.",
+        optional={"max_seconds": field("integer", "Maximum duration 1..30 seconds, default 15.")},
+        timeout=50000),
+}
+SPECS = merge_custom(SPECS, VOICE_SPECS)
+
 
 def catalog(developer=False):
     from androidtv.tv import TV_COMMAND_SPECS

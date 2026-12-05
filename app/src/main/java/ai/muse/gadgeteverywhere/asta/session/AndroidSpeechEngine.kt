@@ -52,7 +52,8 @@ class AndroidSpeechEngine(context: Context) : SpeechEngine {
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(rmsdB: Float) { if (recognizer === r) emitRms(rmsdB) }
                 override fun onBufferReceived(buffer: ByteArray?) {}
-                override fun onEndOfSpeech() {}
+                // v2 latency marker T0 of mode=lokal (backup switch); measurement only.
+                override fun onEndOfSpeech() { if (recognizer === r) ai.muse.gadgeteverywhere.asta.voice.VoiceTurns.onLocalEndOfSpeech() }
                 override fun onPartialResults(partialResults: Bundle?) {}
                 override fun onEvent(eventType: Int, params: Bundle?) {}
                 override fun onError(error: Int) {

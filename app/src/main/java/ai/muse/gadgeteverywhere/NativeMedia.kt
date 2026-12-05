@@ -65,7 +65,7 @@ class NativeMedia(private val context: Context, private val emit: (String, JSONO
         // speech.completed / speech.error per speak() (design: SherpaTTS may lack onRangeStart).
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String) {
-                if (speechPart(id) == 0) { speechState = "speaking"; GadgetService.playbackActive(true, "speech"); ai.muse.gadgeteverywhere.asta.session.AstaSession.dispatch(ai.muse.gadgeteverywhere.asta.avatar.AvatarEvent.TtsStarted) }
+                if (speechPart(id) == 0) { ai.muse.gadgeteverywhere.asta.voice.VoiceTurns.onTtsStarted(); speechState = "speaking"; GadgetService.playbackActive(true, "speech"); ai.muse.gadgeteverywhere.asta.session.AstaSession.dispatch(ai.muse.gadgeteverywhere.asta.avatar.AvatarEvent.TtsStarted) }
             }
             override fun onDone(id: String) {
                 val part = speechPart(id)

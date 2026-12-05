@@ -62,6 +62,7 @@ internal class SettingsSections(
     private var preview: AvatarPreview? = null
     private var healthRows: List<Pair<View, TextView>> = emptyList()
     private var quietStatus: Pair<View, TextView>? = null
+    private var voiceRows: List<Pair<View, TextView>> = emptyList()
     private var current: SettingsSection? = null
 
     internal val previewForTest: AvatarPreview? get() = preview
@@ -72,7 +73,7 @@ internal class SettingsSections(
             SettingsSection.ASTA -> buildAsta(into)
             SettingsSection.DISPLAY -> buildDisplay(into)
             SettingsSection.QUIET -> buildQuiet(into)
-            SettingsSection.VOICE -> into.addView(emptyState(R.drawable.ic_mic, AstaText.VOICE_EMPTY))
+            SettingsSection.VOICE -> buildVoice(into)
             SettingsSection.PRIVACY -> buildPrivacy(into)
             SettingsSection.HEALTH -> buildHealth(into)
         }
@@ -97,6 +98,7 @@ internal class SettingsSections(
         when (current) {
             SettingsSection.HEALTH -> refreshHealth()
             SettingsSection.QUIET -> refreshQuietStatus()
+            SettingsSection.VOICE -> refreshVoiceStatus()
             else -> Unit
         }
     }
@@ -309,6 +311,68 @@ internal class SettingsSections(
             ai.muse.gadgeteverywhere.asta.proactive.ProactiveEngine.poke() // held private deliveries re-evaluated
         }
         into.addView(guest)
+    }
+
+    /**
+     * Suara (v2, tasks 5.7/5.8): default TTS language, read-only status (engine, language in use,
+     * Muse connection, mic permission, optional WhisperIME) and the manual backup switch.
+     */
+    private fun buildVoice(into: LinearLayout) {
+        val lang = ChoiceGroup(ctx, VoiceStatus.LANGUAGES, settings.ttsLanguage, accent, accentContainer) {
+            settings.ttsLanguage = it
+            refreshVoiceStatus()
+        }
+        into.addView(stacked(AstaText.VOICE_LANGUAGE, AstaText.VOICE_LANGUAGE_META, lang))
+        into.addView(divider(ctx))
+
+        val labels = listOf(AstaText.VOICE_STATUS_ENGINE, AstaText.VOICE_STATUS_LANGUAGE, AstaText.VOICE_STATUS_MUSE,
+            AstaText.VOICE_STATUS_MIC, AstaText.VOICE_STATUS_WHISPER)
+        voiceRows = labels.map { label ->
+            statusRow(label).also { r ->
+                into.addView(r.first.parent as View)
+                into.addView(divider(ctx))
+            }
+        }
+
+        // The only voice branch: owner-controlled, default off, never switched on by the app.
+        val sw = AstaSwitch(ctx, accent).apply { checked = settings.voiceBackup }
+        val backup = row(AstaText.VOICE_BACKUP, AstaText.VOICE_BACKUP_META, sw)
+        backup.isClickable = true
+        backup.background = rowPress()
+        backup.contentDescription = AstaText.VOICE_BACKUP
+        backup.setOnClickListener {
+            sw.checked = !sw.checked
+            settings.voiceBackup = sw.checked
+            refreshVoiceStatus()
+        }
+        into.addView(backup)
+        refreshVoiceStatus()
+    }
+
+    private fun refreshVoiceStatus() {
+        if (voiceRows.size != 5) return
+        val pm = ctx.packageManager
+        fun serves(action: String, pkg: String): Boolean = try {
+            @Suppress("DEPRECATION")
+            pm.queryIntentServices(android.content.Intent(action), 0).any { it.serviceInfo.packageName == pkg }
+        } catch (_: RuntimeException) { false }
+        val defaultEngine = try {
+            android.provider.Settings.Secure.getString(ctx.contentResolver, "tts_default_synth")
+        } catch (_: RuntimeException) { null }
+        val speech = ai.muse.gadgeteverywhere.DeviceBridge.current?.media?.speechStatus()
+        val used = speech?.optString("language")?.takeIf { it.isNotBlank() && it != "null" }
+        val values = listOf(
+            VoiceStatus.engine(defaultEngine, serves("android.intent.action.TTS_SERVICE", VoiceStatus.SHERPA_PACKAGE)),
+            VoiceStatus.language(settings.ttsLanguage, used, speech?.optBoolean("language_fallback") ?: false),
+            VoiceStatus.muse(session.connected),
+            VoiceStatus.microphone(ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED),
+            VoiceStatus.whisper(serves("android.speech.RecognitionService", VoiceStatus.WHISPER_PACKAGE), settings.voiceBackup),
+        )
+        voiceRows.forEachIndexed { i, (dot, text) ->
+            val (value, level) = values[i]
+            text.text = value
+            paintDot(dot, level)
+        }
     }
 
     private fun buildHealth(into: LinearLayout) {

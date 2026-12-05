@@ -10,6 +10,7 @@ import urllib.request
 from pathlib import Path
 
 from musegadget.executor import error, ok
+from androidtv.voice import note_recording_read
 from androidtv.commands import SPECS, catalog, validate
 from androidtv.events import EventStore
 from androidtv.integrations import HomeAssistant, MediaRedirect, Mqtt, http_url
@@ -115,6 +116,8 @@ class Runtime:
         return result
 
     def _run(self, command, params, timeout_ms):
+        if command == "file.read":
+            note_recording_read(params)  # voice-loop latency marker T3; never raises
         if command == "device.status":
             return ok({**self.state, "events": self.store.recent(), "commands": self.store.history()})
         if command == "device.capabilities":

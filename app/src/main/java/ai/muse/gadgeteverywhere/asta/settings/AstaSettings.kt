@@ -138,6 +138,14 @@ class AstaSettings(private val store: SettingsStore) {
         get() = section().optBoolean(K_GUEST, false)
         set(v) = update { it.put(K_GUEST, v) }
 
+    /**
+     * Pengaturan → Suara: "Pengenal suara lokal (cadangan)" (spec voice-loop, task 5.8). Default
+     * OFF; only the owner changes it — the app never switches it on by itself (no router).
+     */
+    var voiceBackup: Boolean
+        get() = section().optBoolean(K_VOICE_BACKUP, false)
+        set(v) = update { it.put(K_VOICE_BACKUP, v) }
+
     /** Per-event switches for the proactive engine (all on by default). */
     var proactiveBriefing: Boolean
         get() = proactiveFlag(P_BRIEFING)
@@ -200,6 +208,7 @@ class AstaSettings(private val store: SettingsStore) {
         private const val K_SLEEP_AFTER = "sleepAfterMin"
         private const val K_TTS_LANG = "ttsLanguage"
         private const val K_GUEST = "guest"
+        private const val K_VOICE_BACKUP = "voiceBackup"
         private const val K_PROACTIVE = "proactive"
         private const val P_BRIEFING = "briefing"
         private const val P_WINDDOWN = "winddown"

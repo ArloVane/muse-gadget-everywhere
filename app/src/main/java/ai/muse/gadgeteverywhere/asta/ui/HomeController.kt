@@ -44,6 +44,9 @@ import ai.muse.gadgeteverywhere.asta.session.SpeechOutcome
 import ai.muse.gadgeteverywhere.asta.settings.AstaSettings
 import ai.muse.gadgeteverywhere.asta.theme.AstaTheme
 import ai.muse.gadgeteverywhere.asta.ui.settings.SettingsScreen
+import ai.muse.gadgeteverywhere.asta.voice.VoiceError
+import ai.muse.gadgeteverywhere.asta.voice.VoicePipeline
+import ai.muse.gadgeteverywhere.asta.voice.VoiceTurns
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
@@ -399,10 +402,13 @@ class HomeController(
 
     private val voiceOutcome: (SpeechOutcome) -> Unit = { outcome ->
         if (outcome is SpeechOutcome.Text && outcome.value.isNotBlank()) {
+            VoiceTurns.onLocalResult() // mode=lokal T1 (onResults)
             // Same local event as the existing voice flow (VoiceActivity).
             LocalClient.execute(activity, "events.emit", JSONObject()
                 .put("type", "voice.text").put("data", JSONObject().put("text", outcome.value))
-                .put("notify", true).put("ttl_s", 300)) { }
+                .put("notify", true).put("ttl_s", 300)) { r -> VoiceTurns.onLocalTextSent(r.optBoolean("ok")) } // T2
+        } else if (outcome !is SpeechOutcome.Level) {
+            VoiceTurns.onLocalTurnEnded()
         }
     }
 
@@ -419,21 +425,71 @@ class HomeController(
         session.outcomeHandler = voiceOutcome
     }
 
-    /** Tap on the avatar: ask for the mic permission once, then listen to one utterance. */
+    /**
+     * Tap on the avatar: ask for the mic permission once, then one voice turn. The ONLY branch of
+     * the voice loop (spec voice-loop, D17): the owner's backup switch picks the v1 recognizer;
+     * otherwise record → `voice.audio` → Muse. No automatic routing.
+     */
     fun talk() {
         if (session.machine.state == AvatarState.LISTENING) return
-        ensureSpeech()
+        val pipeline = VoicePipeline.choose(settings.voiceBackup)
+        if (pipeline == VoicePipeline.LOCAL_RECOGNIZER) ensureSpeech()
         if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             activity.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC)
             return
         }
-        session.startListening()
+        startTurn(pipeline)
     }
 
-    /** Permission answer: granted -> listen; denied -> the listener reports it (honest error pose). */
+    /** Permission answer: granted -> turn; denied -> an honest error pose (no recording). */
     fun onMicPermissionResult() {
-        ensureSpeech()
-        session.startListening()
+        val pipeline = VoicePipeline.choose(settings.voiceBackup)
+        if (pipeline == VoicePipeline.LOCAL_RECOGNIZER) ensureSpeech()
+        startTurn(pipeline)
+    }
+
+    private fun startTurn(pipeline: VoicePipeline) {
+        when (pipeline) {
+            VoicePipeline.CLOUD_RECORD -> VoiceTurns.startTap()
+            VoicePipeline.LOCAL_RECOGNIZER -> {
+                if (!android.speech.SpeechRecognizer.isRecognitionAvailable(activity)) {
+                    session.failVoice(VoiceError.NO_RECOGNIZER) // "Pengenal suara tidak tersedia"
+                    return
+                }
+                VoiceTurns.beginLocalTurn()
+                session.startListening()
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ v2 recorder indicator (K9)
+
+    private val recordTick = object : Runnable {
+        override fun run() {
+            val v = views ?: return
+            if (!VoiceTurns.isRecording) { v.privacy.setRecording(null); return }
+            v.privacy.setRecording(AstaText.recordingElapsed(VoiceTurns.elapsedMs() / 1000L))
+            handler.postDelayed(this, 250L)
+        }
+    }
+
+    private val voiceHost = object : VoiceTurns.Host {
+        override fun afterNextFrame(block: () -> Unit) {
+            // The frame callback runs before this frame's draw; the posted block after it.
+            android.view.Choreographer.getInstance().postFrameCallback { handler.post { block() } }
+        }
+
+        override fun recordingChanged() {
+            if (VoiceTurns.isRecording) {
+                // The indicator must be on screen: Home page, no card over the Listening overlay.
+                if (activeCard != null) closeCard()
+                if (screens.current != AstaScreen.HOME) navigate(AstaScreen.HOME)
+            }
+            handler.removeCallbacks(recordTick)
+            recordTick.run()
+            updateIndicators()
+            renderOverlay(animate = false)
+        }
     }
 
     // ------------------------------------------------------------------ touch: avatar, gestures
@@ -621,7 +677,12 @@ class HomeController(
         avatar.idleFps = settings.idleFps
         v.statusBar.onHold = null // the control panel lives in Settings now
         v.statusBar.onSettings = { navigate(AstaScreen.SETTINGS) }
-        v.cancelButton.setOnClickListener { session.cancelListening() }
+        v.cancelButton.setOnClickListener { if (VoiceTurns.isRecording) VoiceTurns.cancel() else session.cancelListening() }
+        v.doneButton.setOnClickListener { VoiceTurns.finish() }
+        v.retryButton.setOnClickListener {
+            session.dismissError()
+            talk()
+        }
         v.hints.setInboxCount(0) // v1: Inbox is always empty, so no badge
         applyOverlay()
         applyPixelShift()
@@ -656,11 +717,15 @@ class HomeController(
 
     fun onResumed() {
         resumed = true
+        VoiceTurns.host = voiceHost // recording allowed only while Home can show its indicator
         AstaTimers.onHomeResumed() // finish cards that waited for Home (posted: cardHost is set next)
     }
 
     fun onPaused() {
         resumed = false
+        if (VoiceTurns.host === voiceHost) VoiceTurns.host = null
+        VoiceTurns.cancel() // K9: no recording without the visible indicator
+        handler.removeCallbacks(recordTick)
     }
 
     /** Activity destroyed: stop and drop the tree; an open Home card is reported hidden. */
@@ -844,7 +909,7 @@ class HomeController(
             AvatarState.LISTENING -> OverlayKind.LISTENING
             AvatarState.THINKING -> OverlayKind.THINKING
             AvatarState.SPEAKING -> OverlayKind.SPEAKING
-            AvatarState.ERROR -> if (session.errorCause == ErrorCause.OFFLINE) null else OverlayKind.ERROR
+            AvatarState.ERROR -> if (session.errorCause == ErrorCause.OFFLINE && session.voiceError == null) null else OverlayKind.ERROR
             else -> null
         }
     }
@@ -866,7 +931,8 @@ class HomeController(
         val c = AstaTheme.colors
         val nightSide = avatarInNight == true
         val onHome = screens.current == AstaScreen.HOME
-        val kind = if (nightSide) null else currentOverlay()
+        // K9: a recording keeps its Listening overlay (Selesai/Batal) even on the night side.
+        val kind = if (nightSide && !VoiceTurns.isRecording) null else currentOverlay()
         if (session.ui.overlay != kind) session.ui = session.ui.copy(overlay = kind)
         val show = if (onHome) kind else null
         val portrait = v.layout.kind == Layout.PORTRAIT
@@ -882,15 +948,19 @@ class HomeController(
         v.miniClock.visibility = View.GONE
         v.caption.visibility = View.GONE
         v.cancelButton.visibility = View.GONE
+        v.doneButton.visibility = View.GONE
+        v.retryButton.visibility = View.GONE
         var arcOn = false
         var stripOn = false
 
         when (show) {
             OverlayKind.LISTENING -> {
-                v.overlayLabel.text = AstaText.LISTENING
+                val recording = VoiceTurns.isRecording
+                v.overlayLabel.text = if (recording) AstaText.RECORDING else AstaText.LISTENING
                 v.overlayLabel.setTextColor(c.textPrimary)
                 v.overlayLabel.visibility = View.VISIBLE
                 v.cancelButton.visibility = View.VISIBLE
+                if (recording) v.doneButton.visibility = View.VISIBLE
                 stripOn = true
                 hideGlance = true
                 if (portrait) hideBottom = true
@@ -911,8 +981,10 @@ class HomeController(
                 if (portrait) hideTop = true
             }
             OverlayKind.ERROR -> {
-                v.notice.bind(NoticeCard.Tone.RED, ErrorText.forCause(session.errorCause, name))
+                val voiceError = session.voiceError
+                v.notice.bind(NoticeCard.Tone.RED, voiceError?.text ?: ErrorText.forCause(session.errorCause, name))
                 v.notice.visibility = View.VISIBLE
+                if (voiceError != null) v.retryButton.visibility = View.VISIBLE
                 hideGlance = true
             }
             OverlayKind.CARD -> {

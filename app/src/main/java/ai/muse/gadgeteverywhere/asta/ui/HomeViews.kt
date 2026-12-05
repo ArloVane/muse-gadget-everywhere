@@ -49,6 +49,10 @@ internal class HomeViews(val ctx: Context, val layout: AstaLayout, val avatar: A
     val miniClock = ClockView(ctx)
     val overlayLabel: TextView = Kit.text(ctx, AstaTheme.text.title, Fonts.semibold(ctx), AstaTheme.colors.textPrimary, maxLines = 2)
     val cancelButton = Kit.iconButton(ctx, ai.muse.gadgeteverywhere.R.drawable.ic_close, AstaText.CANCEL_LISTENING)
+
+    /** v2 recorder (K9): "Selesai" beside Batal while recording; "Ulang" under a voice error. */
+    val doneButton = Kit.iconButton(ctx, ai.muse.gadgeteverywhere.R.drawable.ic_check_circle, AstaText.DONE_RECORDING)
+    val retryButton: TextView = Kit.secondaryButton(ctx, AstaText.RETRY_VOICE)
     val arc = ThinkingArc(ctx)
     val caption = CaptionView(ctx, if (layout.kind == ai.muse.gadgeteverywhere.asta.layout.Layout.PORTRAIT) CaptionView.LINES_PORTRAIT else CaptionView.LINES_LANDSCAPE)
     val notice = NoticeCard(ctx)
@@ -182,10 +186,17 @@ internal class HomeViews(val ctx: Context, val layout: AstaLayout, val avatar: A
             RectDp(l.clock.l, railB - b, l.clock.l + b, railB)
         }
         overlayLayer.addView(cancelButton, lp(cancel))
+        val gap = 16f
+        overlayLayer.addView(doneButton, lp(RectDp(cancel.r + gap, cancel.t, cancel.r + gap + b, cancel.b)))
+        overlayLayer.addView(retryButton, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, ViewKit.px(ctx, b)).also {
+            it.gravity = Gravity.TOP or Gravity.START
+            it.leftMargin = ViewKit.px(ctx, if (portrait) l.bar.l else cancel.l)
+            it.topMargin = ViewKit.px(ctx, cancel.t)
+        })
 
         overlayLayer.addView(arc, lp(l.avatarBox))
 
-        for (v in listOf(overlayLabel, notice, miniClock, caption, cancelButton, arc)) v.visibility = View.GONE
+        for (v in listOf(overlayLabel, notice, miniClock, caption, cancelButton, doneButton, retryButton, arc)) v.visibility = View.GONE
         strip.visibility = View.GONE
     }
 

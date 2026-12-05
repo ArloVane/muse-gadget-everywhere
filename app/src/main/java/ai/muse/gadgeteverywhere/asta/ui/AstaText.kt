@@ -18,6 +18,12 @@ object AstaText {
     const val OFFLINE_SHORT = "Offline"
     const val CANCEL_LISTENING = "Batalkan"
 
+    // v2 voice loop (spec voice-loop)
+    const val DONE_RECORDING = "Selesai"
+    const val RETRY_VOICE = "Ulang"
+    const val RECORDING = "Merekam…"
+    fun recordingElapsed(totalSec: Long): String = "%d:%02d".format(totalSec / 60, totalSec % 60)
+
     // Navigation / generic.
     const val BACK = "Kembali"
     const val SETTINGS = "Pengaturan"
@@ -62,6 +68,16 @@ object AstaText {
     const val SEC_PRIVACY = "Privasi"
     const val SEC_HEALTH = "Kesehatan"
 
+    // Pengaturan → Suara (v2, tasks 5.7/5.8)
+    const val VOICE_LANGUAGE = "Bahasa suara bawaan"
+    const val VOICE_LANGUAGE_META = "Dipakai saat jawaban tidak menyebut bahasa."
+    const val VOICE_STATUS_ENGINE = "Mesin suara"
+    const val VOICE_STATUS_LANGUAGE = "Bahasa terpakai"
+    const val VOICE_STATUS_MUSE = "Koneksi Muse"
+    const val VOICE_STATUS_MIC = "Izin mikrofon"
+    const val VOICE_STATUS_WHISPER = "WhisperIME"
+    const val VOICE_BACKUP = "Pengenal suara lokal (cadangan)"
+    const val VOICE_BACKUP_META = "Cadangan manual. Akurasi lebih rendah dari mode biasa, dan Muse tetap diperlukan untuk menjawab."
     const val VOICE_EMPTY = "Pengaturan suara belum tersedia — pilihan suara dan mikrofon akan tampil di sini di versi berikutnya."
     const val PRIVACY_EMPTY = "Pengaturan privasi belum tersedia — mode tamu dan izin akan tampil di sini di versi berikutnya."
 

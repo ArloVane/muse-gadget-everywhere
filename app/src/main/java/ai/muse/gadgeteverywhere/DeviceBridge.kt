@@ -115,6 +115,9 @@ class DeviceBridge(context: Context) {
         val payload = when (command) {
             "cast.discover" -> CastDiscovery.discover(app)
             "vision.analyze" -> vision(params)
+            // Asta v2: commands that wait (voice.record, up to 30 s) run on this worker, not on main.
+            in ai.muse.gadgeteverywhere.asta.commands.AstaCommands.WORKER_NAMES ->
+                ai.muse.gadgeteverywhere.asta.commands.AstaCommands.dispatchWorker(app, command, params)
             "sensors.read" -> {
                 onMain { sensors.sample() }
                 Thread.sleep(350)
@@ -198,6 +201,7 @@ class DeviceBridge(context: Context) {
         "media.status" -> media.status()
         "speech.say" -> {
             ai.muse.gadgeteverywhere.asta.session.AstaSession.quietGate.checkProactive("speech.say")
+            ai.muse.gadgeteverywhere.asta.voice.VoiceTurns.onSpeechSay() // latency marker T4
             media.speak(params)
         }
         "speech.status" -> media.speechStatus()
