@@ -73,7 +73,7 @@ internal class SettingsSections(
             SettingsSection.DISPLAY -> buildDisplay(into)
             SettingsSection.QUIET -> buildQuiet(into)
             SettingsSection.VOICE -> into.addView(emptyState(R.drawable.ic_mic, AstaText.VOICE_EMPTY))
-            SettingsSection.PRIVACY -> into.addView(emptyState(R.drawable.ic_lock, AstaText.PRIVACY_EMPTY))
+            SettingsSection.PRIVACY -> buildPrivacy(into)
             SettingsSection.HEALTH -> buildHealth(into)
         }
     }
@@ -293,6 +293,22 @@ internal class SettingsSections(
         quietStatus = status
         into.addView(status.first.parent as View)
         refreshQuietStatus()
+    }
+
+    /** Privasi (v2, task 4.8): Guest Mode switch, persisted in AstaSettings.guest (default off). */
+    private fun buildPrivacy(into: LinearLayout) {
+        val sw = AstaSwitch(ctx, accent).apply { checked = settings.guest }
+        val guest = row(AstaText.GUEST, AstaText.GUEST_META, sw)
+        guest.isClickable = true
+        guest.background = rowPress()
+        guest.contentDescription = AstaText.GUEST
+        guest.setOnClickListener {
+            sw.checked = !sw.checked
+            settings.guest = sw.checked
+            host.changed() // Home: chip + private glance/card at once
+            ai.muse.gadgeteverywhere.asta.proactive.ProactiveEngine.poke() // held private deliveries re-evaluated
+        }
+        into.addView(guest)
     }
 
     private fun buildHealth(into: LinearLayout) {

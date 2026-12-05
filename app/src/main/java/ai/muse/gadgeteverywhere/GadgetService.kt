@@ -61,6 +61,8 @@ class GadgetService : Service() {
         lastState = "starting"
         foreground()
         if (!destroyed && runner?.isAlive != true) bridge = DeviceBridge(this)
+        // Asta v2 (design D4): the proactive engine lives with the service, not with Home.
+        ai.muse.gadgeteverywhere.asta.proactive.ProactiveEngine.start(applicationContext)
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (destroyed) return START_NOT_STICKY
@@ -142,6 +144,7 @@ class GadgetService : Service() {
     }
     override fun onDestroy() {
         destroyed = true
+        ai.muse.gadgeteverywhere.asta.proactive.ProactiveEngine.stop()
         if (state != "error") lastState = "stopped"
         try { if (bridge != null && Python.isStarted()) Python.getInstance().getModule("androidtv.service").callAttr("stop") } catch (_: Exception) { }
         bridge?.close()

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-05T08:00:00+09:00",
+  "items": [
+    {
+      "id": "listrik-2026-12",
+      "kind": "bill",
+      "title": "Listrik",
+      "amount_text": "¥8.200",
+      "due": "2026-12-10"
+    },
+    {
+      "id": "netflix",
+      "kind": "subscription",
+      "title": "Netflix",
+      "amount_text": "¥1.590",
+      "due": "2026-12-14",
+      "remind_days_before": [3, 0],
+      "remind_at": "19:30"
+    }
+  ]
+}

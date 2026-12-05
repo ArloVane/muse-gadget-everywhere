@@ -111,8 +111,38 @@ def merge_custom(base, custom):
     return {**base, **custom}
 
 
-# Filled by tasks 3.x (glance.set, timer, note, quick_actions, mood), each with its handler.
-CUSTOM_SPECS = {}
+# v2 custom commands (tasks 3.1-3.18). Each entry has its Kotlin handler in AstaCommands; types
+# are checked here, value ranges (length, bounds, known names) on the Kotlin side.
+CUSTOM_SPECS = {
+    "glance.set": custom_spec(
+        "Set the glance card on the home screen (writes asta/glance.json). Silent.",
+        {"text": field("string", "Main text, 1..80 characters.")},
+        {"meta": field("string", "Secondary line, up to 60 characters."),
+         "icon": field("string", "Icon name from the device icon set, e.g. schedule, alarm, bolt."),
+         "urgency": field("string", "U0, U1, U2 or success. Default U0."),
+         "progress": field("number", "Progress bar 0..1."),
+         "ttl_s": field("integer", "Hide after 1..86400 seconds."),
+         "private": field("boolean", "Hidden while guest mode is on. Default false.")}),
+    "timer": custom_spec(
+        "Local countdown timer with alarm sound and spoken notice when done; works offline.",
+        optional={"action": field("string", "set (default), cancel or status."),
+                  "seconds": field("integer", "set: duration 1..86400 seconds."),
+                  "label": field("string", "set: label up to 40 characters, default Timer."),
+                  "id": field("string", "set: optional id, same id replaces; cancel: required.")}),
+    "note": custom_spec(
+        "Short local notes shown on the Tools screen. Silent; max 20 notes.",
+        optional={"action": field("string", "add (default), list, delete or clear."),
+                  "text": field("string", "add: note text, 1..280 characters."),
+                  "id": field("string", "delete: note id from add or list.")}),
+    "quick_actions": custom_spec(
+        "Big buttons on the Tools screen; a tap emits the quick_action.tapped event.",
+        {"action": field("string", "set, get or clear.")},
+        {"items": field("array", "set: 1..4 objects with id (max 24), label (max 16), optional icon.")}),
+    "mood": custom_spec(
+        "Show a mood pose on the avatar for a while; never overrides listening or speaking.",
+        {"mood": field("string", "calm, focus, alert, sleepy, uneasy or clear.")},
+        {"ttl_s": field("integer", "Duration 5..3600 seconds, default 120.")}),
+}
 SPECS = merge_custom(SPECS, CUSTOM_SPECS)
 
 

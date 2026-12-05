@@ -26,6 +26,12 @@ interface SessionObserver {
 
     /** Caption sentence [index] of [AstaSession.captionSentences] became active (task 15). */
     fun onCaption(index: Int) {}
+
+    /** v2 `mood`: the displayed pose changed without a real state change (machine.pose). */
+    fun onPose(pose: AvatarState) {}
+
+    /** v2: a custom command changed a workspace file (glance, notes, quick actions, timers). */
+    fun onAstaDataChanged() {}
 }
 
 /** Why the avatar is in ERROR, so the overlay can say something true (spec overlays). */
@@ -39,6 +45,12 @@ enum class ErrorCause { MISHEARD, PERMISSION, NO_RECOGNIZER, SPEECH_OUTPUT, OFFL
 interface CardHost {
     fun showCard(request: org.json.JSONObject): Boolean
     fun clearCard(): Boolean
+
+    /**
+     * v2 local card (note saved, timer finished): same card view, but no `screen.*` state/events to
+     * Muse; button taps go to [onAction]. Returns false when Home cannot show it.
+     */
+    fun showLocalCard(request: org.json.JSONObject, onAction: (String) -> Unit): Boolean = false
 }
 
 /** Runs timers for the state machine's Schedule/Cancel effects. Production: main-looper Handler. */
@@ -91,7 +103,8 @@ private class LooperPoster : MainPoster {
  * called from any thread (TTS callbacks) and hop to main via [MainPoster].
  */
 object AstaSession {
-    @Volatile var machine: AvatarStateMachine = AvatarStateMachine()
+    // The machine's mood clock is [monoNowMs], same as [setMood].
+    @Volatile var machine: AvatarStateMachine = AvatarStateMachine(clockMs = { monoNowMs() })
         private set
 
     @Volatile var ui: HomeUiState = HomeUiState()
@@ -128,6 +141,16 @@ object AstaSession {
     /** Home's card presenter while it is resumed (design D14); null otherwise. */
     @Volatile var cardHost: CardHost? = null
 
+    /** v2: called on every owner touch (main thread); the timer runner uses it to stop the alarm. */
+    @Volatile var interactionHook: (() -> Unit)? = null
+
+    /**
+     * v2 proactive "wake" signal (task 4.9): every owner interaction (touch, avatar tap, mic tap all
+     * pass through [noteUserInteraction]) pokes the ProactiveEngine so the morning briefing's
+     * trigger (a) is evaluated at once. The engine reads [lastUserInteractionMs] (wall clock).
+     */
+    @Volatile var wakeHook: (() -> Unit)? = null
+
     val quietGate: QuietGate = QuietGate(
         nowMs = { System.currentTimeMillis() },
         isQuiet = { isQuietNow() },
@@ -153,6 +176,8 @@ object AstaSession {
         settings = AstaSettings(AppSettingsStore(context))
         gateWatcher = WorkspaceWatcher(WorkspaceFileSource(context.applicationContext), "asta/quiet-hours.json", QuietHoursFile.MAX_BYTES) { QuietHoursFile.parse(it) }
         initCore(HandlerTimers(), LooperPoster())
+        // v2 timers: restored from timers.json at every process start (task 3.4).
+        ai.muse.gadgeteverywhere.asta.commands.AstaTimers.init(context.applicationContext)
     }
 
     /** Injectable core (timers and main-thread hop); [init] uses the real ones. */
@@ -198,7 +223,24 @@ object AstaSession {
     /** Owner touched the device: refreshes the quiet-hours exemption and the sleep timer. */
     fun noteUserInteraction() {
         lastUserInteractionMs = System.currentTimeMillis()
+        interactionHook?.let { safely(it) }
+        wakeHook?.let { safely(it) }
         dispatch(AvatarEvent.Interaction)
+    }
+
+    /**
+     * v2 `mood`: override the idle pose for [ttlMs] ([pose] null = clear). Thread-safe. The machine
+     * keeps real voice states and Sleep on top (spec custom-commands, matrix in AvatarStateMachine).
+     */
+    fun setMood(pose: AvatarState?, ttlMs: Long) {
+        poster.runOnMain {
+            process(AvatarEvent.MoodOverride(pose, if (pose == null) 0L else monoNowMs() + ttlMs))
+        }
+    }
+
+    /** v2: a command rewrote a workspace file; Home re-reads it now instead of within 5 s. */
+    fun notifyDataChanged() {
+        poster.runOnMain { for (o in observers) safely { o.onAstaDataChanged() } }
     }
 
     /**
@@ -286,6 +328,7 @@ object AstaSession {
                 is AvatarEffect.Schedule ->
                     timers.schedule(fx.kind, fx.delayMs) { process(AvatarEvent.Timeout(fx.kind)) }
                 is AvatarEffect.Cancel -> timers.cancel(fx.kind)
+                is AvatarEffect.PoseChanged -> for (o in observers) safely { o.onPose(fx.to) }
             }
         }
     }
@@ -322,7 +365,7 @@ object AstaSession {
         speech = null
         lastConnected = null
         initialized = false
-        machine = AvatarStateMachine()
+        machine = AvatarStateMachine(clockMs = { monoNowMs() })
         ui = HomeUiState()
         pixelShiftIndex = 0
         pixelShiftAtMs = 0L
@@ -336,5 +379,7 @@ object AstaSession {
         errorCause = ErrorCause.MISHEARD
         offlineSinceMs = 0L
         cardHost = null
+        interactionHook = null
+        wakeHook = null
     }
 }

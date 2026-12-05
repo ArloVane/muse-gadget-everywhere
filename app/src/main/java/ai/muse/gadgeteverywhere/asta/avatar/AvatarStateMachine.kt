@@ -4,7 +4,7 @@ import ai.muse.gadgeteverywhere.asta.theme.AstaTheme
 
 enum class AvatarState { BOOT, IDLE, LISTENING, THINKING, SPEAKING, ERROR, SLEEP }
 
-enum class TimeoutKind { BOOT, LISTENING, ERROR, THINKING, SLEEP }
+enum class TimeoutKind { BOOT, LISTENING, ERROR, THINKING, SLEEP, MOOD }
 
 sealed interface AvatarEvent {
     object AppStarted : AvatarEvent
@@ -20,6 +20,12 @@ sealed interface AvatarEvent {
     object TtsError : AvatarEvent
     object Interaction : AvatarEvent
     data class Timeout(val kind: TimeoutKind) : AvatarEvent
+
+    /**
+     * v2 `mood` (design D9/D12): show [pose] instead of the idle pose until [untilMs] (machine
+     * clock); `pose = null` clears it. Only the displayed pose changes, never [AvatarStateMachine.state].
+     */
+    data class MoodOverride(val pose: AvatarState?, val untilMs: Long) : AvatarEvent
 }
 
 sealed interface AvatarEffect {
@@ -27,6 +33,13 @@ sealed interface AvatarEffect {
     /** Replaces any pending timer of the same kind. */
     data class Schedule(val kind: TimeoutKind, val delayMs: Long) : AvatarEffect
     data class Cancel(val kind: TimeoutKind) : AvatarEffect
+
+    /**
+     * The displayed pose changed without (or in addition to) a state change, because a mood
+     * override started, ended, or (re)applies on return to IDLE. Emitted after any StateChanged.
+     * Never emitted while no mood is involved, so v1 effect lists are unchanged.
+     */
+    data class PoseChanged(val from: AvatarState, val to: AvatarState) : AvatarEffect
 }
 
 /**
@@ -39,9 +52,21 @@ sealed interface AvatarEffect {
 class AvatarStateMachine(
     private val sleepAfterMs: Long = 15 * 60_000L,
     initialState: AvatarState = AvatarState.BOOT,
+    private val clockMs: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
     var state: AvatarState = initialState
         private set
+
+    /** Active mood pose (v2), or null. Survives real states; shown only while IDLE. */
+    var mood: AvatarState? = null
+        private set
+
+    /**
+     * What the avatar shows: the mood pose while IDLE, else the real state. A mood never covers
+     * LISTENING/SPEAKING/THINKING (real voice states), BOOT/ERROR, or SLEEP (which Night Mode /
+     * Quiet Hours also enforce in the view) — it waits and re-applies on the next IDLE.
+     */
+    val pose: AvatarState get() = mood?.takeIf { state == AvatarState.IDLE } ?: state
 
     private var bootTimerDone = false
     private var bootConnectionReady = false
@@ -53,6 +78,28 @@ class AvatarStateMachine(
     private val errorHoldMs: Long = AstaTheme.motion.errorHoldMs.toLong()
 
     fun onEvent(event: AvatarEvent): List<AvatarEffect> {
+        val poseBefore = pose
+        val stateBefore = state
+        val fx = transition(event)
+        val poseAfter = pose
+        // Only when a mood is involved (pose differs from the state on either side).
+        if (poseBefore != poseAfter && (poseBefore != stateBefore || poseAfter != state)) {
+            return fx + AvatarEffect.PoseChanged(poseBefore, poseAfter)
+        }
+        return fx
+    }
+
+    private fun transition(event: AvatarEvent): List<AvatarEffect> {
+        // v2 mood override and its TTL: any state, never a state change.
+        when (event) {
+            is AvatarEvent.MoodOverride -> return setMood(event)
+            is AvatarEvent.Timeout -> if (event.kind == TimeoutKind.MOOD) {
+                mood = null
+                return ignored()
+            }
+            else -> Unit
+        }
+
         // Wildcard transitions (any state).
         when (event) {
             is AvatarEvent.AppStarted -> return go(AvatarState.BOOT)
@@ -129,6 +176,16 @@ class AvatarStateMachine(
     }
 
     private fun ignored(): List<AvatarEffect> = emptyList()
+
+    private fun setMood(e: AvatarEvent.MoodOverride): List<AvatarEffect> {
+        val left = e.untilMs - clockMs()
+        if (e.pose == null || left <= 0) {
+            mood = null
+            return listOf(AvatarEffect.Cancel(TimeoutKind.MOOD))
+        }
+        mood = e.pose
+        return listOf(AvatarEffect.Schedule(TimeoutKind.MOOD, left))
+    }
 
     /** BOOT -> IDLE only once both the 2 s timer and the connection are done. */
     private fun bootDone(): List<AvatarEffect> =

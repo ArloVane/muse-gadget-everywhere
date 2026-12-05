@@ -7,6 +7,13 @@ import ai.muse.gadgeteverywhere.R
 import ai.muse.gadgeteverywhere.asta.avatar.AvatarAssets
 import ai.muse.gadgeteverywhere.asta.avatar.AvatarState
 import ai.muse.gadgeteverywhere.asta.avatar.AvatarView
+import ai.muse.gadgeteverywhere.asta.commands.AstaCommands
+import ai.muse.gadgeteverywhere.asta.commands.AstaTimers
+import ai.muse.gadgeteverywhere.asta.commands.Note
+import ai.muse.gadgeteverywhere.asta.commands.NoteCommand
+import ai.muse.gadgeteverywhere.asta.commands.NoteStore
+import ai.muse.gadgeteverywhere.asta.commands.QuickAction
+import ai.muse.gadgeteverywhere.asta.commands.QuickActionsFile
 import ai.muse.gadgeteverywhere.asta.data.GlanceContent
 import ai.muse.gadgeteverywhere.asta.data.GlanceFile
 import ai.muse.gadgeteverywhere.asta.data.GlanceSelector
@@ -24,6 +31,9 @@ import ai.muse.gadgeteverywhere.asta.layout.PixelShift
 import ai.muse.gadgeteverywhere.asta.night.DayNight
 import ai.muse.gadgeteverywhere.asta.night.NightController
 import ai.muse.gadgeteverywhere.asta.night.NightPolicy
+import ai.muse.gadgeteverywhere.asta.proactive.ProactiveCard
+import ai.muse.gadgeteverywhere.asta.proactive.ProactiveEngine
+import ai.muse.gadgeteverywhere.asta.settings.NightSetting
 import ai.muse.gadgeteverywhere.asta.session.AndroidSpeechEngine
 import ai.muse.gadgeteverywhere.asta.session.AstaSession
 import ai.muse.gadgeteverywhere.asta.session.CardHost
@@ -108,6 +118,10 @@ class HomeController(
     private val fileSource = WorkspaceFileSource(activity)
     private val glanceWatcher = WorkspaceWatcher(fileSource, "asta/glance.json", GlanceFile.MAX_BYTES) { GlanceFile.parse(it) }
     private val quietWatcher = WorkspaceWatcher(fileSource, "asta/quiet-hours.json", QuietHoursFile.MAX_BYTES) { QuietHoursFile.parse(it) }
+    private val quickActionsWatcher = WorkspaceWatcher(fileSource, QuickActionsFile.PATH, QuickActionsFile.MAX_BYTES) { QuickActionsFile.parse(it) }
+
+    /** Screen E shows the notes list (survives rotation; reset when E is left). */
+    private var toolsNotesOpen = false
 
     /** True once a view tree exists. */
     val isBuilt: Boolean get() = views != null
@@ -138,6 +152,7 @@ class HomeController(
                 settingsSection = if (keepSection) session.ui.settingsSection else null,
                 editBuffer = if (keepSection) session.ui.editBuffer else emptyMap(),
             )
+            if (screen != AstaScreen.TOOLS) toolsNotesOpen = false
             if (screen == AstaScreen.HOME) {
                 handler.removeCallbacks(autoReturnTick)
                 views?.hints?.show()
@@ -164,12 +179,43 @@ class HomeController(
     private fun buildPage(screen: AstaScreen): ScreenPage? {
         val v = views ?: return null
         return when (screen) {
-            AstaScreen.INBOX, AstaScreen.TODAY, AstaScreen.HOME_MEDIA, AstaScreen.TOOLS ->
+            AstaScreen.INBOX, AstaScreen.TODAY, AstaScreen.HOME_MEDIA ->
                 EmptyStateScreen.build(activity, screen, v.layout) { navigate(AstaScreen.HOME) }
+            AstaScreen.TOOLS -> ToolsScreen(activity, v.layout, toolsData, toolsCallbacks, toolsNotesOpen)
             AstaScreen.SETTINGS -> SettingsScreen(activity, settings, session, v.layout, settingsCallbacks)
             AstaScreen.FRAME -> FrameScreen(activity, v.layout, { settings.clock24 }) { navigate(AstaScreen.SETTINGS) }
             AstaScreen.HOME -> null
         }
+    }
+
+    // ------------------------------------------------------------------ screen E (tasks 3.13–3.15)
+
+    private val toolsData = object : ToolsScreen.Data {
+        override fun quickActions(): List<QuickAction> = quickActionsWatcher.current ?: emptyList()
+        override fun notes(): List<Note>? = NoteStore.read(AstaCommands.notesFile(activity))?.newestFirst()
+    }
+
+    private val toolsCallbacks = object : ToolsScreen.Callbacks {
+        override fun onBack() = navigate(AstaScreen.HOME)
+
+        /** `quick_action.tapped {id}` with notify:true (spec); false = no runtime to hand it to. */
+        override fun onQuickAction(id: String): Boolean {
+            val bridge = DeviceBridge.current ?: return false
+            bridge.emit("quick_action.tapped", JSONObject().put("id", id), notify = true)
+            return true
+        }
+
+        override fun onDeleteNote(id: String) {
+            NoteCommand.deleteFromUi(AstaCommands.notesFile(activity), id)
+        }
+
+        override fun onNotesOpen(open: Boolean) {
+            toolsNotesOpen = open
+        }
+    }
+
+    private fun refreshTools() {
+        (screens.currentPage as? ToolsScreen)?.refresh()
     }
 
     // ------------------------------------------------------------------ session / time listeners
@@ -180,7 +226,20 @@ class HomeController(
             renderOverlay(animate = true)
             if (avatarInNight == true) return // night keeps the sleeping pose
             avatar.setSpeaking(to == AvatarState.SPEAKING)
-            avatar.showState(to, true)
+            // machine.pose == to unless a v2 mood re-applies on return to IDLE.
+            avatar.showState(session.machine.pose, true)
+        }
+
+        override fun onPose(pose: AvatarState) {
+            if (avatarInNight == true) return // Night Mode / Quiet Hours keep the sleeping pose
+            avatar.showState(pose, true)
+        }
+
+        override fun onAstaDataChanged() {
+            pollFiles()
+            scheduleTimerTick()
+            // v2: the proactive engine changed earlyNight (wind-down) — re-decide day/night now.
+            if (views != null) refreshTime(ZonedDateTime.now())
         }
 
         override fun onLevel(rms: Float) {
@@ -243,19 +302,44 @@ class HomeController(
 
     private val hideHints = Runnable { views?.hints?.hide() }
 
+    // v2 timers: 1 s countdown in the glance, only while a timer runs and Home is started (D7).
+    private val timerTick = object : Runnable {
+        override fun run() {
+            if (!started) return
+            renderGlance(Instant.now())
+            scheduleTimerTick()
+        }
+    }
+
+    private fun scheduleTimerTick() {
+        handler.removeCallbacks(timerTick)
+        if (!started || views == null) return
+        val now = System.currentTimeMillis()
+        if (AstaTimers.store.nearest(now) == null) {
+            renderGlance(Instant.ofEpochMilli(now)) // last timer gone: back to file/manual glance
+            return
+        }
+        handler.postDelayed(timerTick, 1_000L - now % 1_000L + TICK_SLACK_MS)
+    }
+
     // ------------------------------------------------------------------ card host (design D14)
 
     private var activeCard: JSONObject? = null
     private val cardClose = Runnable { closeCard() }
+
+    /** Button handler of a v2 local card (timer finished, note saved); null for Muse cards. */
+    private var localCardAction: ((String) -> Unit)? = null
 
     /** Registered in [AstaSession.cardHost] by HomeActivity while resumed. */
     val cardHost: CardHost = object : CardHost {
         override fun showCard(request: JSONObject): Boolean {
             if (views == null || !resumed || !CardRules.fitsHome(request)) return false
             activeCard = request
+            localCardAction = null // a Muse card replacing a local one reports its own buttons
             handler.removeCallbacks(cardClose)
             CardRules.closeAfterMs(request)?.let { handler.postDelayed(cardClose, it) }
             if (screens.current != AstaScreen.HOME) navigate(AstaScreen.HOME)
+            if (ProactiveEngine.earlyNight) refreshTime(ZonedDateTime.now()) // early night yields to the card
             renderOverlay(animate = true)
             val job = request.optString("job_id")
             DeviceBridge.current?.let { b ->
@@ -272,22 +356,42 @@ class HomeController(
             closeCard()
             return true
         }
+
+        override fun showLocalCard(request: JSONObject, onAction: (String) -> Unit): Boolean {
+            if (views == null || !resumed || !CardRules.fitsHome(request)) return false
+            closeCard() // a replaced Muse card is reported hidden first
+            activeCard = request
+            localCardAction = onAction
+            CardRules.closeAfterMs(request)?.let { handler.postDelayed(cardClose, it) }
+            if (screens.current != AstaScreen.HOME) navigate(AstaScreen.HOME)
+            if (ProactiveEngine.earlyNight) refreshTime(ZonedDateTime.now()) // back to day to show it
+            renderOverlay(animate = true)
+            return true
+        }
     }
 
     private fun closeCard() {
         val req = activeCard ?: return
         activeCard = null
+        localCardAction = null
         handler.removeCallbacks(cardClose)
         DeviceBridge.current?.let { b ->
             if (b.screen.optString("job_id") == req.optString("job_id")) {
                 b.screen = JSONObject().put("state", "hidden").put("job_id", req.optString("job_id"))
             }
         }
+        if (ProactiveEngine.earlyNight && started && views != null) refreshTime(ZonedDateTime.now()) // early night resumes
         renderOverlay(animate = true)
     }
 
     private fun onCardAction(id: String) {
         val req = activeCard ?: return
+        val local = localCardAction
+        if (local != null) {
+            local(id)
+            closeCard()
+            return
+        }
         DeviceBridge.current?.emit("screen.action", JSONObject().put("job_id", req.optString("job_id")).put("id", id))
     }
 
@@ -552,6 +656,7 @@ class HomeController(
 
     fun onResumed() {
         resumed = true
+        AstaTimers.onHomeResumed() // finish cards that waited for Home (posted: cardHost is set next)
     }
 
     fun onPaused() {
@@ -576,6 +681,9 @@ class HomeController(
         avatar.idleFps = settings.idleFps
         updateIndicators()
         night.refreshBrightness()
+        // v2 Guest Mode (task 4.8): a private proactive card disappears at once; the private
+        // glance falls back in renderGlance (via refreshTime); the chip in updateIndicators.
+        if (settings.guest && activeCard?.optBoolean(ProactiveCard.PRIVATE_FLAG) == true) closeCard()
         views?.let { refreshTime(ZonedDateTime.now()) }
         renderOverlay(animate = false)
     }
@@ -606,6 +714,7 @@ class HomeController(
         scheduleMinuteTick()
         schedulePixelShift()
         scheduleAutoReturn()
+        scheduleTimerTick()
         handler.removeCallbacks(hideHints)
         handler.postDelayed(hideHints, HINT_IDLE_MS)
         val since = session.offlineSinceMs
@@ -625,6 +734,7 @@ class HomeController(
         handler.removeCallbacks(autoReturnTick)
         handler.removeCallbacks(offlineTick)
         handler.removeCallbacks(avatarHold)
+        handler.removeCallbacks(timerTick)
         views?.hints?.cancelAnimation()
         views?.statusBar?.cancelHold()
         views?.strip?.stop()
@@ -646,13 +756,20 @@ class HomeController(
         val quietChanged = quietWatcher.tick()
         if (quietChanged) session.quietWindows = quietWatcher.current
         if ((glanceChanged || quietChanged) && views != null) refreshTime(ZonedDateTime.now())
+        AstaTimers.pollFile() // Muse may write timers.json directly
+        // Quick actions change E; notes are read on demand, so a visible E is redrawn as well.
+        if (quickActionsWatcher.tick() || screens.current == AstaScreen.TOOLS) refreshTools()
     }
 
     /** Minute tick body: clock, date, glance, and the day/night decision. */
     private fun refreshTime(now: ZonedDateTime) {
         views ?: return
         val quiet = QuietHoursResolver.resolve(now, settings.quietManual, session.quietWindows, settings.quietFollowDynamic)
-        val mode = NightPolicy.decide(settings.nightMode, quiet.quiet)
+        // v2 wind-down (task 4.10): night early while the wind-down window runs or after "Ya, tidur"
+        // (never when the owner chose "always day"). v1 shows no card at night, so the early night
+        // waits while a card is open (the wind-down card itself) and fades in when it closes.
+        val early = ProactiveEngine.earlyNight && settings.nightMode != NightSetting.OFF && activeCard == null
+        val mode = if (early) DayNight.NIGHT else NightPolicy.decide(settings.nightMode, quiet.quiet)
         renderNightClock(now)
         // Fully night: do not touch the hidden day layer (0 redraws beyond the minute change).
         if (mode == DayNight.DAY || night.isFading || night.progress < 1f) renderDayParts(now)
@@ -668,7 +785,17 @@ class HomeController(
         v.miniClock.setClockText(time)
         val date = HomeText.date(now.toLocalDate())
         if (v.date.text.toString() != date) v.date.text = date
-        val glance = GlanceSelector.select(glanceWatcher.current, settings.glanceText, Instant.from(now))
+        renderGlance(Instant.from(now))
+    }
+
+    /**
+     * Glance slot: a running timer (nearest, countdown) wins (spec custom-commands `timer`), then
+     * glance.json unless it is private in guest mode (task 3.2), then the Pengaturan text.
+     */
+    private fun renderGlance(now: Instant) {
+        val v = views ?: return
+        val glance = TimerGlance.content(AstaTimers.store, now.toEpochMilli())
+            ?: GlanceSelector.select(glanceWatcher.current, settings.glanceText, now, settings.guest)
         if (glance != lastGlance || v.glance.visibility == View.GONE != (glance == null)) {
             lastGlance = glance
             v.glance.bind(glance)
@@ -692,6 +819,7 @@ class HomeController(
         val state = session.machine.state
         val mic = state == AvatarState.LISTENING
         v.privacy.setMic(mic)
+        v.statusBar.setGuest(settings.guest)
         val portrait = v.layout.kind == Layout.PORTRAIT
         if (session.connected == false && !mic) {
             // Landscape: the full sentence, wide (the centre Inbox hint is suppressed meanwhile).
@@ -907,7 +1035,7 @@ class HomeController(
             v.avatar.showState(AvatarState.SLEEP, false)
         } else {
             val st = session.machine.state
-            v.avatar.showState(st, false)
+            v.avatar.showState(session.machine.pose, false)
             v.avatar.setSpeaking(st == AvatarState.SPEAKING)
         }
     }

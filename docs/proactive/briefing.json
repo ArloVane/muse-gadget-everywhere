@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "2026-12-06",
+  "updated_at": "2026-12-05T22:00:00+09:00",
+  "expires_at": "2026-12-06T12:00:00+09:00",
+  "title": "Selamat pagi",
+  "lines": [
+    { "text": "Cerah, 4–12° — jaket tipis cukup", "icon": "wb_sunny" },
+    { "text": "Kuliah 09.00 di Gedung B", "icon": "schedule" },
+    { "text": "Baito 17.00–21.00" },
+    { "text": "Tidur semalam 6 j 40 m", "icon": "bedtime" }
+  ],
+  "speech": "Selamat pagi. Hari ini cerah, empat sampai dua belas derajat. Kuliah jam sembilan di Gedung B, lalu baito jam lima sore.",
+  "private": false
+}

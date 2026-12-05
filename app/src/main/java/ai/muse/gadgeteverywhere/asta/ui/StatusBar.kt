@@ -54,6 +54,32 @@ class StatusBar(context: Context) : LinearLayout(context) {
     // Declared before init: setIndicator (called from init) reads it.
     private val offlineChip = OfflineChip(context).apply { visibility = View.GONE }
 
+    /** v2 Guest Mode chip (spec proactive-engine "Mode Tamu"): neutral pill, lock icon, beside the gear. */
+    private val guestLabel = TextView(context).apply {
+        textSize = AstaTheme.text.labelCaps
+        typeface = Fonts.medium(context)
+        maxLines = 1
+        includeFontPadding = false
+        setTextColor(c.textSecondary)
+        text = ai.muse.gadgeteverywhere.asta.proactive.ProactiveText.GUEST_CHIP
+    }
+    private val guestChip = LinearLayout(context).apply {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        val pad = ViewKit.px(context, 12f)
+        setPadding(pad, 0, pad, 0)
+        background = Kit.pill(context, c.bgSurface1, c.lineSubtle)
+        val icon = ImageView(context).apply {
+            setImageResource(R.drawable.ic_lock)
+            setColorFilter(c.textSecondary)
+        }
+        val s = ViewKit.px(context, 20f)
+        addView(icon, LayoutParams(s, s).also { it.rightMargin = ViewKit.px(context, 4f) })
+        addView(guestLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        contentDescription = ai.muse.gadgeteverywhere.asta.proactive.ProactiveText.GUEST_CHIP
+        visibility = View.GONE
+    }
+
     /** Called when the bar is held for [HOLD_MS] (null = disabled; the control panel lives in Settings). */
     var onHold: (() -> Unit)? = null
 
@@ -77,6 +103,8 @@ class StatusBar(context: Context) : LinearLayout(context) {
         left.addView(dot, dotLp)
         left.addView(label, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         addView(left, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        addView(guestChip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT)
+            .also { it.rightMargin = ViewKit.px(context, 8f) })
         addView(gear, LinearLayout.LayoutParams(ViewKit.px(context, 40f), ViewKit.px(context, 32f)))
         setIndicator(Kind.NONE, "")
     }
@@ -109,6 +137,13 @@ class StatusBar(context: Context) : LinearLayout(context) {
     }
 
     internal val offlineChipView: OfflineChip get() = offlineChip
+
+    /** v2: Guest Mode chip on/off (shown in ≤ 1 s: Home calls this on every settings change). */
+    fun setGuest(on: Boolean) {
+        guestChip.visibility = if (on) View.VISIBLE else View.GONE
+    }
+
+    internal val guestChipView: View get() = guestChip
 
     fun setIndicator(kind: Kind, name: String) {
         if (offlineChip.visibility == View.VISIBLE) return // the chip says it all

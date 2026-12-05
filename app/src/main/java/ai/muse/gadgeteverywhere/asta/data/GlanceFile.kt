@@ -14,6 +14,8 @@ data class GlanceContent(
     val urgency: Urgency,
     val progress: Float?,
     val expiresAt: Instant?,
+    /** v2 (design D12): hidden while guest mode is on. Optional in the file, default false. */
+    val isPrivate: Boolean = false,
 )
 
 /** Parser for workspace/asta/glance.json. Returns null for anything invalid. */
@@ -68,14 +70,24 @@ object GlanceFile {
             else -> return null
         }
 
-        return GlanceContent(main, meta, icon, urgency, progress, expiresAt)
+        // v2 `private`: only a real JSON `true` marks the glance private (anything else = public).
+        val isPrivate = obj.opt("private") == true
+
+        return GlanceContent(main, meta, icon, urgency, progress, expiresAt, isPrivate)
     }
 }
 
 object GlanceSelector {
     /** File (not expired) > manual text (U0, schedule icon) > nothing. */
-    fun select(fromFile: GlanceContent?, manualText: String, now: Instant): GlanceContent? {
-        if (fromFile != null) {
+    fun select(fromFile: GlanceContent?, manualText: String, now: Instant): GlanceContent? =
+        select(fromFile, manualText, now, guest = false)
+
+    /**
+     * v2: in guest mode a `private` file glance is skipped (falls back to the Pengaturan text, or
+     * no card). The file itself is untouched; the glance returns when guest mode ends.
+     */
+    fun select(fromFile: GlanceContent?, manualText: String, now: Instant, guest: Boolean): GlanceContent? {
+        if (fromFile != null && !(guest && fromFile.isPrivate)) {
             val exp = fromFile.expiresAt
             if (exp == null || now.isBefore(exp)) return fromFile
         }

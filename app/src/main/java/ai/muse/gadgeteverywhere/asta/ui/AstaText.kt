@@ -37,9 +37,19 @@ object AstaText {
         AstaScreen.INBOX -> "Inbox belum tersedia — pesan dan percakapan akan tampil di sini di versi berikutnya."
         AstaScreen.TODAY -> "Hari Ini belum tersedia — jadwal dan ringkasan harian akan tampil di sini di versi berikutnya."
         AstaScreen.HOME_MEDIA -> "Rumah & Media belum tersedia — kontrol perangkat dan pemutar akan tampil di sini di versi berikutnya."
-        AstaScreen.TOOLS -> "Alat belum tersedia — pintasan cepat akan tampil di sini di versi berikutnya."
+        // v2: E has the fixed "Catatan" tile now; the sentence covers only the missing quick actions.
+        AstaScreen.TOOLS -> "Belum ada pintasan cepat — tombol akan muncul di sini setelah diatur. Catatan tetap bisa dibuka."
         else -> ""
     }
+
+    // Screen E (Alat) v2: quick actions + notes (tasks 3.13–3.15).
+    const val NOTES_TITLE = "Catatan"
+    const val NOTES_EMPTY = "Belum ada catatan."
+    const val NOTES_UNREADABLE = "Berkas catatan rusak dan tidak bisa dibaca."
+    const val NOTE_DELETE = "Hapus catatan"
+    const val BACK_TO_TOOLS = "Kembali ke Alat"
+    const val SENT = "Terkirim"
+    const val NOT_SENT = "Tidak terkirim — belum tersambung"
 
     const val FRAME_EMPTY = "Belum ada foto"
     const val FRAME_EMPTY_META = "Ketuk layar untuk kembali"
@@ -54,6 +64,10 @@ object AstaText {
 
     const val VOICE_EMPTY = "Pengaturan suara belum tersedia — pilihan suara dan mikrofon akan tampil di sini di versi berikutnya."
     const val PRIVACY_EMPTY = "Pengaturan privasi belum tersedia — mode tamu dan izin akan tampil di sini di versi berikutnya."
+
+    // Privasi section (v2, task 4.8).
+    const val GUEST = "Mode Tamu"
+    const val GUEST_META = "Sembunyikan tagihan dan konten pribadi dari layar dan suara. Timer, catatan, dan jam tetap jalan."
 
     // Asta section.
     const val NAME = "Nama panggilan"

@@ -24,45 +24,45 @@ Semua butir di bagian ini butuh device (Pocophone F1) dan tidak boleh melewatkan
 - [x] 2.4 Kerangka `AstaCommands` (fasad) + satu cabang di `DeviceBridge.dispatch` + daftar `NAMES`
 - [x] 2.5 `commands.py`: pola entri `SPECS` untuk perintah custom + tes Python validasi/katalog di `tests/`
 - [x] 2.6 Utilitas `AtomicJsonFile` (tulis atomik + `.bak` + batas ukuran + pagar `workspaceFile`) dipakai semua berkas baru + uji
-- [ ] 2.7 Tambah tes JVM/Python baru ke CI bila belum tercakup; CI hijau (matrix universal + modern)
+- [x] 2.7 Tambah tes JVM/Python baru ke CI bila belum tercakup; CI hijau (matrix universal + modern) — run e4bd1e4 sukses penuh 4 Des 2026, termasuk jalur signing kunci stabil
 
 ## 3. Perintah custom (custom-commands)
 
-- [ ] 3.1 `glance.set`: parser/validator murni + penulisan `glance.json` atomik + entri `SPECS` + uji batas (80/60/ttl)
-- [ ] 3.2 Kolom `private` pada `GlanceFile.parse` + `GlanceSelector` menghormati Mode Tamu + uji (tes v1 tidak diubah)
-- [ ] 3.3 `TimerStore` murni (set/ganti id/cancel/status, batas 5, kedaluwarsa) + `timers.json` + uji
-- [ ] 3.4 Aturan pemulihan timer (lewat ≤ 10 mnt bunyi sekali "terlambat"; > 10 mnt senyap) + uji
-- [ ] 3.5 Pelaksana timer: `Handler` tepat waktu + tick engine, hitung mundur di kartu glance, uji ±1 dtk
-- [ ] 3.6 Bunyi selesai: `RingtoneManager.TYPE_ALARM` + `USAGE_ALARM`, berhenti saat disentuh/60 dtk, ucapan "Timer <label> selesai", event `timer.done`
-- [ ] 3.7 Pengecualian timer dari `QuietGate` tanpa menimpa overlay Listening + uji
-- [ ] 3.8 Entri `SPECS` `timer` (+ `action`) dan cabang `AstaCommands`
-- [ ] 3.9 `NoteStore` murni (add/list/delete/clear, 20 catatan, 280 karakter, `.bak` saat rusak) + `notes.json` + uji
-- [ ] 3.10 Entri `SPECS` `note` + kartu "Catatan disimpan" 6 dtk
-- [ ] 3.11 `QuickActionsFile` parse/validasi (≤ 4, id unik, ikon dikenal) + `quick-actions.json` + uji
-- [ ] 3.12 Entri `SPECS` `quick_actions` + cabang `AstaCommands`
-- [ ] 3.13 Layar E (Alat): tombol besar dari berkas, tombol tetap "Catatan", keadaan kosong v1 dipertahankan, landscape + portrait
-- [ ] 3.14 Ketuk quick action → `quick_action.tapped` (notify) + kartu "Terkirim"
-- [ ] 3.15 Daftar catatan di E → Catatan (terbaru-dulu, hapus per item), auto-kembali 30 dtk v1
-- [ ] 3.16 `MoodMapper` murni (nama→pose, ttl 5–3600, `clear`) + uji
-- [ ] 3.17 `AvatarStateMachine`: event `MoodOverride` + matriks (tak menimpa LISTENING/SPEAKING/THINKING, tak membangunkan dari `sleep` Jam Tenang) — uji tambahan, tes v1 tidak diubah
-- [ ] 3.18 Entri `SPECS` `mood` + cabang `AstaCommands`
+- [x] 3.1 `glance.set`: parser/validator murni + penulisan `glance.json` atomik + entri `SPECS` + uji batas (80/60/ttl)
+- [x] 3.2 Kolom `private` pada `GlanceFile.parse` + `GlanceSelector` menghormati Mode Tamu + uji (tes v1 tidak diubah)
+- [x] 3.3 `TimerStore` murni (set/ganti id/cancel/status, batas 5, kedaluwarsa) + `timers.json` + uji
+- [x] 3.4 Aturan pemulihan timer (lewat ≤ 10 mnt bunyi sekali "terlambat"; > 10 mnt senyap) + uji
+- [x] 3.5 Pelaksana timer: `Handler` tepat waktu + tick engine, hitung mundur di kartu glance, uji ±1 dtk
+- [x] 3.6 Bunyi selesai: `RingtoneManager.TYPE_ALARM` + `USAGE_ALARM`, berhenti saat disentuh/60 dtk, ucapan "Timer <label> selesai", event `timer.done`
+- [x] 3.7 Pengecualian timer dari `QuietGate` tanpa menimpa overlay Listening + uji
+- [x] 3.8 Entri `SPECS` `timer` (+ `action`) dan cabang `AstaCommands`
+- [x] 3.9 `NoteStore` murni (add/list/delete/clear, 20 catatan, 280 karakter, `.bak` saat rusak) + `notes.json` + uji
+- [x] 3.10 Entri `SPECS` `note` + kartu "Catatan disimpan" 6 dtk
+- [x] 3.11 `QuickActionsFile` parse/validasi (≤ 4, id unik, ikon dikenal) + `quick-actions.json` + uji
+- [x] 3.12 Entri `SPECS` `quick_actions` + cabang `AstaCommands`
+- [x] 3.13 Layar E (Alat): tombol besar dari berkas, tombol tetap "Catatan", keadaan kosong v1 dipertahankan, landscape + portrait
+- [x] 3.14 Ketuk quick action → `quick_action.tapped` (notify) + kartu "Terkirim"
+- [x] 3.15 Daftar catatan di E → Catatan (terbaru-dulu, hapus per item), auto-kembali 30 dtk v1
+- [x] 3.16 `MoodMapper` murni (nama→pose, ttl 5–3600, `clear`) + uji
+- [x] 3.17 `AvatarStateMachine`: event `MoodOverride` + matriks (tak menimpa LISTENING/SPEAKING/THINKING, tak membangunkan dari `sleep` Jam Tenang) — uji tambahan, tes v1 tidak diubah
+- [x] 3.18 Entri `SPECS` `mood` + cabang `AstaCommands`
 - [ ] 3.19 Tes instrumentasi: lima perintah lewat `LocalClient` di device (bukan hanya JVM)
 - [ ] 3.20 Verifikasi nyata: kelima perintah dipanggil dari Muse cloud sekali per perintah, hasil dicatat
 
 ## 4. Proactive Engine (proactive-engine)
 
-- [ ] 4.1 `ProactiveInputs` + parser murni `briefing.json`, `winddown.json`, `reminders.json` (valid/rusak/kedaluwarsa/oversize/item rusak) + uji
-- [ ] 4.2 `Ledger` (berkas `filesDir/asta-state/proactive-ledger.json`, pembersihan 14 hari, tahan restart) + uji
-- [ ] 4.3 `DeliveryGate` murni (Jam Tenang, Mode Tamu, batas harian 6, jeda 10 mnt, per-id sekali, overlay aktif) + uji matriks
-- [ ] 4.4 `ProactivePlanner.plan` murni: briefing (pemicu bangun a/b, umur ≤ 18 j), wind-down (target & lead & tunda 2×), pengingat (H-n, slot, gabung, buang > 2 hari) + uji
-- [ ] 4.5 Penggabungan setelah Jam Tenang menjadi satu kartu ringkasan + uji
-- [ ] 4.6 `ProactiveEngine` (single-thread, tick 30 dtk) dimulai/dihentikan di `GadgetService` + `WorkspaceWatcher` di luar siklus Home
-- [ ] 4.7 `DeliveryExecutor`: kartu via `CardOverlay`, ucapan via `NativeMedia.speak`, redup via `NightController`, tombol → event
-- [ ] 4.8 Mode Tamu: saklar Pengaturan → Privasi, chip bar status, persisten, penyaring konten `private` + uji
-- [ ] 4.9 Briefing pagi: sinyal "bangun" dari `AstaSession` (sentuhan pertama sejak akhir Jam Tenang / 04:00) + kartu + ucapan bersyarat
-- [ ] 4.10 Wind-down: mengikuti jendela dinamis/`winddown.json`, Mode Malam lebih awal, kartu "Ya, tidur"/"Nanti 15 menit", event `winddown.accepted`
-- [ ] 4.11 Pengingat tagihan & langganan: kartu + satu kalimat ucapan (bukan Jam Tenang), penanda privat
-- [ ] 4.12 Kontrak berkas didokumentasikan untuk penulis Muse (`docs/` contoh JSON valid untuk tiga berkas)
+- [x] 4.1 `ProactiveInputs` + parser murni `briefing.json`, `winddown.json`, `reminders.json` (valid/rusak/kedaluwarsa/oversize/item rusak) + uji
+- [x] 4.2 `Ledger` (berkas `filesDir/asta-state/proactive-ledger.json`, pembersihan 14 hari, tahan restart) + uji
+- [x] 4.3 `DeliveryGate` murni (Jam Tenang, Mode Tamu, batas harian 6, jeda 10 mnt, per-id sekali, overlay aktif) + uji matriks
+- [x] 4.4 `ProactivePlanner.plan` murni: briefing (pemicu bangun a/b, umur ≤ 18 j), wind-down (target & lead & tunda 2×), pengingat (H-n, slot, gabung, buang > 2 hari) + uji
+- [x] 4.5 Penggabungan setelah Jam Tenang menjadi satu kartu ringkasan + uji
+- [x] 4.6 `ProactiveEngine` (single-thread, tick 30 dtk) dimulai/dihentikan di `GadgetService` + `WorkspaceWatcher` di luar siklus Home
+- [x] 4.7 `DeliveryExecutor`: kartu via `CardOverlay`, ucapan via `NativeMedia.speak`, redup via `NightController`, tombol → event
+- [x] 4.8 Mode Tamu: saklar Pengaturan → Privasi, chip bar status, persisten, penyaring konten `private` + uji
+- [x] 4.9 Briefing pagi: sinyal "bangun" dari `AstaSession` (sentuhan pertama sejak akhir Jam Tenang / 04:00) + kartu + ucapan bersyarat
+- [x] 4.10 Wind-down: mengikuti jendela dinamis/`winddown.json`, Mode Malam lebih awal, kartu "Ya, tidur"/"Nanti 15 menit", event `winddown.accepted`
+- [x] 4.11 Pengingat tagihan & langganan: kartu + satu kalimat ucapan (bukan Jam Tenang), penanda privat
+- [x] 4.12 Kontrak berkas didokumentasikan untuk penulis Muse (`docs/` contoh JSON valid untuk tiga berkas)
 - [ ] 4.13 Tes instrumentasi: engine hidup saat Home berhenti; jam sistem/zona berubah memicu evaluasi ulang
 - [ ] 4.14 Verifikasi di device: tick bertahan di balik Doze/optimasi baterai (cadangan `AlarmManager` bila perlu)
 
