@@ -76,7 +76,7 @@ class VoiceRecordPolicyTest {
 
     @Test fun result_payload_matches_the_spec() {
         val r = VoiceRecordPolicy.result("voice/rec-1-0.ogg", 4_010, 9_876)
-        assertEquals(setOf("ok", "path", "duration_ms", "size_bytes", "format", "sample_rate", "channels"), r.keySet())
+        assertEquals(setOf("ok", "path", "duration_ms", "size_bytes", "format", "sample_rate", "channels"), r.keys().asSequence().toSet())
         assertEquals(true, r.get("ok"))
         assertEquals("ogg/opus", r.getString("format"))
         assertEquals(16_000, r.getInt("sample_rate"))
@@ -85,7 +85,7 @@ class VoiceRecordPolicyTest {
 
     @Test fun event_data_carries_only_path_and_metadata() {
         val d = VoiceRecordPolicy.eventData("voice/rec-1-0.ogg", 4_010, 9_876)
-        assertEquals(setOf("path", "duration_ms", "size_bytes"), d.keySet())
+        assertEquals(setOf("path", "duration_ms", "size_bytes"), d.keys().asSequence().toSet())
     }
 
     @Test fun empty_recordings_are_detected() {
