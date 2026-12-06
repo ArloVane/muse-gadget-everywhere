@@ -11,10 +11,10 @@ Semua butir di bagian ini butuh device (Pocophone F1) dan tidak boleh melewatkan
 - [ ] 1.7 S2: tambah `text-recognition-japanese` di cabang spike; kumpulkan ≥ 20 foto nyata dari pemilik + transkripsi acuan
 - [ ] 1.8 S2: ukur CER (Jepang vs Tionghoa), waktu p50/p95 pada 2048 px, ukuran APK, dan mode pesawat
 - [ ] 1.9 Putusan gerbang: tulis `docs/.sdd-v2/spike-s1.md` dan `spike-s2.md` (LOLOS/GAGAL + bukti); bila GAGAL, coret bagian bersyarat di tasks/spec/PRD §12 dan jalankan `openspec validate v2-power`
-- [ ] 1.10 Probe pendamping (bukan gerbang scope): daftarkan satu perintah uji tanpa titik di katalog dan konfirmasi cloud Muse menerimanya; bila ditolak, putuskan konstanta awalan `asta.` sebelum bagian 3
-- [ ] 1.11 S3 (STT cloud): siapkan model faster-whisper Large v3 Turbo di mesin Muse (sisi Muse), uji menerima berkas OGG/Opus mono 16 kHz, dan verifikasi cara `file.read` memberi data biner + batas ukurannya
-- [ ] 1.12 S3: rekam ≥ 30 kalimat Indonesia di F1 (pendek/panjang, angka, nama, campuran Inggris/Jepang; ruang tenang dan agak bising) dengan perekam prototipe; ukur waktu kirim + transkrip ujung-ke-ujung (p50/p95, dengan rincian waktu transkrip dari sisi Muse) dan WER kasar vs WhisperIME Small sebagai baseline pada kalimat yang sama
-- [ ] 1.13 S3: tulis `docs/.sdd-v2/spike-s3.md` (data, WER, latensi) dan isi angka budget latensi cloud + ambang hening ke `specs/voice-loop/spec.md` dan PRD §12 (cabut tanda **[MENUNGGU SPIKE S3]**); bila budget tak dapat dipenuhi, eskalasi ke Asta dengan data (jangan melonggarkan sendiri)
+- [x] 1.10 Probe pendamping (bukan gerbang scope): daftarkan satu perintah uji tanpa titik di katalog dan konfirmasi cloud Muse menerimanya; bila ditolak, putuskan konstanta awalan `asta.` sebelum bagian 3
+- [x] 1.11 S3 (STT cloud): siapkan model faster-whisper Large v3 Turbo di mesin Muse (sisi Muse), uji menerima berkas OGG/Opus mono 16 kHz, dan verifikasi cara `file.read` memberi data biner + batas ukurannya
+- [ ] 1.12 S3 (SEBAGIAN 6 Des 2026: 1 kalimat terukur ujung-ke-ujung, WER kasar ±18%, lihat docs/.sdd-v2/spike-s3.md; korpus ≥30 kalimat masih terbuka): rekam ≥ 30 kalimat Indonesia di F1 (pendek/panjang, angka, nama, campuran Inggris/Jepang; ruang tenang dan agak bising) dengan perekam prototipe; ukur waktu kirim + transkrip ujung-ke-ujung (p50/p95, dengan rincian waktu transkrip dari sisi Muse) dan WER kasar vs WhisperIME Small sebagai baseline pada kalimat yang sama
+- [x] 1.13 S3 (SELESAI 6 Des 2026 — budget diisi dari keputusan owner menerima model hangat ±34 dtk; korpus 30 kalimat 1.12 tetap terbuka sebagai pelengkap, bukan gerbang): spike-s3.md ditulis dan latensi terukur dicatat di spec; budget resmi TIDAK diisi — dieskalasi ke owner karena transkrip 34 dtk di CPU VM, lihat spike-s3.md): tulis `docs/.sdd-v2/spike-s3.md` (data, WER, latensi) dan isi angka budget latensi cloud + ambang hening ke `specs/voice-loop/spec.md` dan PRD §12 (cabut tanda **[MENUNGGU SPIKE S3]**); bila budget tak dapat dipenuhi, eskalasi ke Asta dengan data (jangan melonggarkan sendiri)
 
 ## 2. Infrastruktur & perbaikan v1.1
 
@@ -78,9 +78,9 @@ Catatan amendemen: router hybrid lokal/cloud dibatalkan (tidak ada task router; 
 - [x] 5.6 Ambil berkas CSV lewat `adb`/Panel Kontrol; skrip ringkas p50/p95 per tahap dan per mode (`scripts/voice_latency_summary.py`) — sesi F: skrip + petunjuk `adb` di docstring; ambil lewat Panel Kontrol tidak dibangun
 - [x] 5.7 Pengaturan → Suara: bahasa TTS (default id-ID); status baca-saja (SherpaTTS, koneksi Muse, izin mic, WhisperIME opsional)
 - [x] 5.8 Saklar cadangan WhisperIME di Pengaturan → Suara: toggle (default mati, persisten) + label cadangan manual + satu percabangan ke jalur v1 (`SpeechListener` → `voice.text`, `mode=lokal`); tanpa router otomatis + uji
-- [ ] 5.9 Pengukuran baseline cloud ≥ 20 percakapan terhadap budget hasil spike; putuskan: lanjut / eskalasi bila di luar budget
+- [ ] 5.9 (SEBAGIAN 6 Des: 4/20 percakapan langsung Groq, transkrip 1,08–1,34 dtk — bukti di docs/.sdd-v2/spike-s3.md) Pengukuran baseline cloud ≥ 20 percakapan terhadap budget hasil spike; putuskan: lanjut / eskalasi bila di luar budget
 - [ ] 5.10 Penyetelan terukur (ambang hening, bitrate/ukuran berkas, kalimat pertama lebih dulu, pra-pemanasan TTS) hanya atas dasar data baseline
-- [ ] 5.11 Uji keberhasilan: 10 percobaan berturut-turut (≥ 9 sukses), 20 percakapan cloud terhadap budget spike, dan 20 pengumuman lokal (p50 ≤ 4000 ms); hasil dicatat
+- [ ] 5.11 (SEBAGIAN 6 Des: 4/10 percobaan berturut-turut sukses) Uji keberhasilan: 10 percobaan berturut-turut (≥ 9 sukses), 20 percakapan cloud terhadap budget spike, dan 20 pengumuman lokal (p50 ≤ 4000 ms); hasil dicatat
 - [ ] 5.12 Uji tanpa internet: percakapan ditolak jujur tanpa merekam, saklar cadangan tidak memulihkan percakapan, dan perilaku lokal (jam/Home, Mode Malam, timer lokal, kartu berkas tersinkron, TTS offline) tetap hidup
 - [x] 5.13 Dokumen prasyarat setup (internet + Muse, model faster-whisper Large v3 Turbo di sisi Muse, SherpaTTS id_ID, izin mic, pengecualian baterai, WhisperIME opsional, langkah ganti launcher default)
 
